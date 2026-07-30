@@ -96,7 +96,7 @@ if ($method === 'POST') {
             // Gunakan skema host dinamis (HTTPS di prod)
             $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https://' : 'http://';
             $host = $_SERVER['HTTP_HOST'];
-            $imageUrl = $protocol . $host . '/backend/uploads/' . $storeId . '/menu/' . $newFileName;
+            $imageUrl = $protocol . $host . '/uploads/' . $storeId . '/menu/' . $newFileName;
         } else {
             Response::json(500, 'error', 'Gagal menyimpan foto ke server.');
             exit;
