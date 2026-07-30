@@ -1,7 +1,11 @@
 FROM php:8.2-apache
 
-# Install ekstensi yang dibutuhkan
-RUN docker-php-ext-install pdo pdo_mysql
+# Install ekstensi dan dependency OS yang dibutuhkan
+RUN apt-get update && apt-get install -y git unzip && \
+    docker-php-ext-install pdo pdo_mysql
+
+# Install Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Aktifkan mod_rewrite Apache
 RUN a2enmod rewrite
@@ -14,6 +18,9 @@ WORKDIR /var/www/html
 
 # Copy semua file ke dalam container
 COPY . /var/www/html/
+
+# Install PHP dependencies menggunakan composer
+RUN composer install --no-dev --optimize-autoloader
 
 # Atur permission khusus untuk folder uploads (agar bisa di-write oleh user www-data dari apache)
 RUN mkdir -p /var/www/html/uploads && \
