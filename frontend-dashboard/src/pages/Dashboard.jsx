@@ -64,7 +64,8 @@ export default function Dashboard() {
 
   // --- Modal Edit Item ---
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [editItemData, setEditItemData] = useState({ id: '', name: '', price: '', description: '' })
+  const [editItemData, setEditItemData] = useState({ id: '', name: '', price: '', description: '', image_url: '' })
+  const [editItemImage, setEditItemImage] = useState(null)
 
   const fetchData = async () => {
     const token = localStorage.getItem('token')
@@ -269,8 +270,10 @@ export default function Dashboard() {
       id: item.id,
       name: item.name,
       price: item.price,
-      description: item.description || ''
+      description: item.description || '',
+      image_url: item.image_url || ''
     })
+    setEditItemImage(null)
     setIsEditModalOpen(true)
   }
 
@@ -278,19 +281,39 @@ export default function Dashboard() {
   const handleEditItem = async (e) => {
     e.preventDefault()
     setIsSubmitting(true)
-    const token = localStorage.getItem('token')
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/items`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify(editItemData)
+      const token = localStorage.getItem('token')
+      
+      const formData = new FormData()
+      formData.append('id', editItemData.id)
+      formData.append('name', editItemData.name)
+      formData.append('price', editItemData.price)
+      formData.append('description', editItemData.description)
+      if (editItemImage) {
+        formData.append('image', editItemImage)
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/items`, {
+        method: 'POST', // Kita pakai POST karena bawa form-data (gambar)
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
       })
-      const data = await res.json()
+      
+      const data = await response.json()
       if (data.status === 'success') {
+        fetchData()
         setIsEditModalOpen(false)
-        fetchData() 
-      } else { alert(data.message) }
-    } catch (err) { alert('Gagal memperbarui item.') } finally { setIsSubmitting(false) }
+        setEditItemImage(null)
+      } else {
+        alert(data.message)
+      }
+    } catch (err) {
+      alert('Gagal mengupdate item menu.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   // 5. Fungsi Hapus Item
@@ -494,6 +517,15 @@ export default function Dashboard() {
               <input type="text" value={editItemData.name} onChange={(e) => setEditItemData({...editItemData, name: e.target.value})} placeholder="Nama Item" className="w-full bg-charcoal border border-gray-700 rounded-lg px-4 py-3 text-gray-100 focus:outline-none focus:border-pastel-primary" required />
               <input type="number" value={editItemData.price} onChange={(e) => setEditItemData({...editItemData, price: e.target.value})} placeholder="Harga" className="w-full bg-charcoal border border-gray-700 rounded-lg px-4 py-3 text-gray-100 focus:outline-none focus:border-pastel-primary" required />
               <textarea value={editItemData.description} onChange={(e) => setEditItemData({...editItemData, description: e.target.value})} placeholder="Deskripsi" rows="2" className="w-full bg-charcoal border border-gray-700 rounded-lg px-4 py-3 text-gray-100 focus:outline-none focus:border-pastel-primary"></textarea>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-gray-400">Ganti Foto Menu (Opsional)</label>
+                {editItemData.image_url && !editItemImage && (
+                   <img src={editItemData.image_url} alt="Current" className="w-20 h-20 object-cover rounded-xl border border-gray-700" />
+                )}
+                <input type="file" accept="image/*" onChange={(e) => setEditItemImage(e.target.files[0])} className="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-pastel-primary file:text-charcoal-dark font-bold cursor-pointer hover:file:opacity-90 transition-opacity" />
+              </div>
+
               <div className="flex justify-end space-x-3 pt-4 border-t border-gray-800">
                 <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">Batal</button>
                 <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-pastel-primary text-charcoal-dark font-bold rounded-lg hover:opacity-90 transition-opacity">Perbarui</button>

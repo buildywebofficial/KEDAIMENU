@@ -33,21 +33,39 @@ if ($method === 'POST') {
         exit;
     }
 
+    $itemId = $_POST['id'] ?? null;
     $name = $_POST['name'] ?? '';
-    $categoryId = $_POST['category_id'] ?? ''; 
     $price = $_POST['price'] ?? '';
     $description = $_POST['description'] ?? '';
 
-    if (empty($name) || empty($categoryId) || empty($price)) {
-        Response::json(400, 'error', 'Nama, kategori, dan harga wajib diisi.');
-        exit;
-    }
+    if (!$itemId) {
+        // --- MODE CREATE ---
+        $categoryId = $_POST['category_id'] ?? ''; 
+        if (empty($name) || empty($categoryId) || empty($price)) {
+            Response::json(400, 'error', 'Nama, kategori, dan harga wajib diisi.');
+            exit;
+        }
 
-    $catStmt = $db->prepare("SELECT id FROM menu_categories WHERE id = :cat_id AND store_id = :store_id");
-    $catStmt->execute(['cat_id' => $categoryId, 'store_id' => $storeId]);
-    if (!$catStmt->fetch()) {
-        Response::json(400, 'error', 'Kategori tidak valid atau bukan milik toko ini.');
-        exit;
+        $catStmt = $db->prepare("SELECT id FROM menu_categories WHERE id = :cat_id AND store_id = :store_id");
+        $catStmt->execute(['cat_id' => $categoryId, 'store_id' => $storeId]);
+        if (!$catStmt->fetch()) {
+            Response::json(400, 'error', 'Kategori tidak valid atau bukan milik toko ini.');
+            exit;
+        }
+    } else {
+        // --- MODE UPDATE ---
+        if (empty($name) || empty($price)) {
+            Response::json(400, 'error', 'Nama dan harga wajib diisi.');
+            exit;
+        }
+
+        $checkStmt = $db->prepare("SELECT id, image_url FROM menu_items WHERE id = :id AND store_id = :store_id");
+        $checkStmt->execute(['id' => $itemId, 'store_id' => $storeId]);
+        $existingItem = $checkStmt->fetch();
+        if (!$existingItem) {
+            Response::json(404, 'error', 'Item tidak ditemukan atau Anda tidak memiliki akses.');
+            exit;
+        }
     }
 
     $imageUrl = null;
@@ -75,28 +93,62 @@ if ($method === 'POST') {
         $destination = $uploadDir . $newFileName;
 
         if (move_uploaded_file($file['tmp_name'], $destination)) {
-            $imageUrl = 'http://kedaimenu.test/backend/uploads/' . $storeId . '/menu/' . $newFileName;
+            // Gunakan skema host dinamis (HTTPS di prod)
+            $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https://' : 'http://';
+            $host = $_SERVER['HTTP_HOST'];
+            $imageUrl = $protocol . $host . '/backend/uploads/' . $storeId . '/menu/' . $newFileName;
         } else {
             Response::json(500, 'error', 'Gagal menyimpan foto ke server.');
             exit;
         }
     }
 
-    $insertStmt = $db->prepare("INSERT INTO menu_items (store_id, menu_category_id, name, description, price, image_url) VALUES (:store_id, :cat_id, :name, :desc, :price, :image_url)");
-    $insertStmt->execute([
-        'store_id' => $storeId,
-        'cat_id' => $categoryId,
-        'name' => $name,
-        'desc' => $description,
-        'price' => $price,
-        'image_url' => $imageUrl
-    ]);
+    if (!$itemId) {
+        // --- Eksekusi CREATE ---
+        $insertStmt = $db->prepare("INSERT INTO menu_items (store_id, menu_category_id, name, description, price, image_url) VALUES (:store_id, :cat_id, :name, :desc, :price, :image_url)");
+        $insertStmt->execute([
+            'store_id' => $storeId,
+            'cat_id' => $categoryId,
+            'name' => $name,
+            'desc' => $description,
+            'price' => $price,
+            'image_url' => $imageUrl
+        ]);
 
-    Response::json(201, 'success', 'Item menu berhasil ditambahkan.', [
-        'id' => $db->lastInsertId(),
-        'name' => $name,
-        'image_url' => $imageUrl
-    ]);
+        Response::json(201, 'success', 'Item menu berhasil ditambahkan.', [
+            'id' => $db->lastInsertId(),
+            'name' => $name,
+            'image_url' => $imageUrl
+        ]);
+    } else {
+        // --- Eksekusi UPDATE ---
+        // Jika ada image_url baru, update juga field image_url
+        if ($imageUrl) {
+            $updateStmt = $db->prepare("UPDATE menu_items SET name = :name, price = :price, description = :desc, image_url = :image_url WHERE id = :id AND store_id = :store_id");
+            $updateStmt->execute([
+                'name' => $name,
+                'price' => $price,
+                'desc' => $description,
+                'image_url' => $imageUrl,
+                'id' => $itemId,
+                'store_id' => $storeId
+            ]);
+        } else {
+            $updateStmt = $db->prepare("UPDATE menu_items SET name = :name, price = :price, description = :desc WHERE id = :id AND store_id = :store_id");
+            $updateStmt->execute([
+                'name' => $name,
+                'price' => $price,
+                'desc' => $description,
+                'id' => $itemId,
+                'store_id' => $storeId
+            ]);
+        }
+
+        Response::json(200, 'success', 'Item menu berhasil diperbarui.', [
+            'id' => $itemId,
+            'image_url' => $imageUrl ?: $existingItem['image_url']
+        ]);
+    }
     exit;
 } 
 elseif ($method === 'PUT') {
