@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  db:
+    image: mariadb:10.11
+    container_name: kedaimenu_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: kedaimenu
+    ports:
+      - "33070:3306"
+    volumes:
+      - kedaimenu_db_data:/var/lib/mysql
+      # Mount dump SQL agar ter-import otomatis saat container DB dibuat PERTAMA KALI
+      - ./kedaimenu_db.sql:/docker-entrypoint-initdb.d/kedaimenu_db.sql
+
+  backend:
+    build: 
+      context: ./backend
+    container_name: kedaimenu_backend
+    restart: always
+    ports:
+      - "8090:80"
+    environment:
+      # Koneksi database menunjuk ke nama service "db" dengan port internal 3306
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: kedaimenu
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      JWT_SECRET: supersecret_kedaimenu_2026
+    volumes:
+      # Mount folder uploads supaya gambar/logo tersimpan persisten
+      - kedaimenu_uploads:/var/www/html/uploads
+    depends_on:
+      - db
+
+  frontend-dashboard:
+    build:
+      context: ./frontend-dashboard
+      args:
+        # PENTING: Domain API production dimasukkan saat build time
+        VITE_API_BASE_URL: https://api.kedaimenu.pro
+    container_name: kedaimenu_dashboard
+    restart: always
+    ports:
+      - "8091:80"
+    depends_on:
+      - backend
+
+  frontend-menu:
+    build:
+      context: ./frontend-menu
+      args:
+        # PENTING: Domain API production dimasukkan saat build time
+        VITE_API_BASE_URL: https://api.kedaimenu.pro
+    container_name: kedaimenu_menu
+    restart: always
+    ports:
+      - "8092:80"
+    depends_on:
+      - backend
+
+volumes:
+  kedaimenu_db_data:
+  kedaimenu_uploads:

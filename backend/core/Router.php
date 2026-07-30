@@ -18,14 +18,21 @@ class Router {
         $parsedUrl = parse_url($requestUri);
         $path = $parsedUrl['path'];
 
-        // --- FIX: Potong nama folder bawaan (base path) dari URL ---
+        // FIX: Potong nama folder bawaan (base path) dari URL
         // SCRIPT_NAME akan membaca posisi index.php (misal: /backend/index.php)
-        $basePath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+        if (php_sapi_name() === 'cli-server') {
+            // Built-in server PHP biasanya tidak memerlukan pemotongan base path 
+            // jika dijalankan langsung di folder backend.
+            $basePath = '/';
+        } else {
+            $basePath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+        }
         
         if ($basePath !== '/' && strpos($path, $basePath) === 0) {
             // Potong awalan string $path sepanjang karakter $basePath
             $path = substr($path, strlen($basePath));
         }
+
 
         // Pastikan $path minimal berisi '/' jika kosong
         if (empty($path)) {
@@ -42,7 +49,7 @@ class Router {
         }
 
         // Jika rute tidak ditemukan
-        Response::json(404, 'error', 'Endpoint not found');
+        Response::json(404, 'error', 'Endpoint not found: ' . $path . ' | SCRIPT_NAME: ' . $_SERVER['SCRIPT_NAME'] . ' | basePath: ' . $basePath);
     }
 }
 ?>

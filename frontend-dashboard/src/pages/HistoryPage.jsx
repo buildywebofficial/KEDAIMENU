@@ -16,7 +16,7 @@ export default function HistoryPage() {
       }
 
       try {
-        const res = await fetch(`http://kedaimenu.test/backend/api/v1/order/list?store_id=${storeId}`);
+        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/order/list?store_id=${storeId}`);
         const data = await res.json();
         if (data.status === 'success') {
           setOrders(data.data);

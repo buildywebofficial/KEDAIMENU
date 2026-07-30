@@ -16,7 +16,7 @@ if (!$store) {
     Response::json(404, 'error', 'Toko tidak ditemukan.');
 }
 
-$storeUrl = "http://{$store['subdomain']}.kedaimenu.test";
+$storeUrl = "https://{$store['subdomain']}.kedaimenu.pro";
 
 // --- MENGUBAH LOGO MENJADI BASE64 ---
 $logoBase64 = null;

@@ -13,7 +13,7 @@ export default function OrdersPage() {
   const fetchOrders = async () => {
     if (!storeId) return;
     try {
-      const res = await fetch(`http://kedaimenu.test/backend/api/v1/order/list?store_id=${storeId}`);
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/order/list?store_id=${storeId}`);
       const data = await res.json();
       if (data.status === 'success') {
         setOrders(data.data);
@@ -38,7 +38,7 @@ export default function OrdersPage() {
   const handleUpdateStatus = async (orderId, newStatus) => {
     if (!storeId) return;
     try {
-      const res = await fetch(`http://kedaimenu.test/backend/api/v1/order/status`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/order/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order_id: orderId, store_id: storeId, status: newStatus })

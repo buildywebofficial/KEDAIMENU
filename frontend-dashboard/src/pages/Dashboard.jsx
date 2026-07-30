@@ -1,9 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { QRCodeCanvas } from 'qrcode.react' // <-- TAMBAHAN BARU
+import QRCodeStyling from 'qr-code-styling' // <-- GANTI: qrcode.react -> qr-code-styling (support dots rounded)
+
+// --- Util: crop gambar (base64/url apapun) jadi lingkaran sempurna ---
+// Hasilnya PNG dengan area di luar lingkaran transparan, jadi logo apapun
+// bentuknya (kotak, persegi panjang, dll) akan selalu tampil BULAT di QR.
+function cropImageToCircle(src, outputSize = 400) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    if (src && src.startsWith('http')) {
+      img.crossOrigin = 'anonymous'
+    }
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = outputSize
+      canvas.height = outputSize
+      const ctx = canvas.getContext('2d')
+
+      // Clip jadi lingkaran
+      ctx.beginPath()
+      ctx.arc(outputSize / 2, outputSize / 2, outputSize / 2, 0, Math.PI * 2)
+      ctx.closePath()
+      ctx.clip()
+
+      // Crop gambar sumber jadi persegi (cover-fit) sebelum digambar bulat
+      const side = Math.min(img.width, img.height)
+      const sx = (img.width - side) / 2
+      const sy = (img.height - side) / 2
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, outputSize, outputSize)
+
+      resolve(canvas.toDataURL('image/png'))
+    }
+    img.onerror = () => reject(new Error('Gagal memuat gambar logo.'))
+    img.src = src
+  })
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const qrContainerRef = useRef(null) // <-- elemen DOM tempat QR di-mount
+  const qrCodeInstance = useRef(null) // <-- instance QRCodeStyling (persist antar render)
+  const [circularLogo, setCircularLogo] = useState(null) // <-- logo yang sudah di-crop bulat
   
   const [storeData, setStoreData] = useState(null)
   const [menus, setMenus] = useState([])
@@ -32,10 +69,10 @@ export default function Dashboard() {
   const fetchData = async () => {
     const token = localStorage.getItem('token')
     try {
-      const resStore = await fetch('http://kedaimenu.test/backend/api/v1/store/qr', {
+      const resStore = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/store/qr`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
-      const resMenu = await fetch('http://kedaimenu.test/backend/api/v1/menu/categories', {
+      const resMenu = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/categories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
 
@@ -62,23 +99,74 @@ export default function Dashboard() {
     navigate('/')
   }
 
+  // --- Crop logo toko jadi bulat setiap kali logo_base64 berubah ---
+  useEffect(() => {
+    let cancelled = false
+    if (storeData?.logo_base64) {
+      cropImageToCircle(storeData.logo_base64)
+        .then((circleDataUrl) => { if (!cancelled) setCircularLogo(circleDataUrl) })
+        .catch(() => { if (!cancelled) setCircularLogo(null) })
+    } else {
+      setCircularLogo(null)
+    }
+    return () => { cancelled = true }
+  }, [storeData?.logo_base64])
+
+  // --- Bikin / update QR Code (style rounded) setiap url atau logo berubah ---
+  useEffect(() => {
+    if (!storeData?.store_url || !qrContainerRef.current) return
+
+    const options = {
+      width: 1000, // <-- resolusi asli tetap tinggi buat hasil cetak tajam
+      height: 1000,
+      data: storeData.store_url,
+      margin: 16,
+      qrOptions: { errorCorrectionLevel: 'H' },
+      dotsOptions: {
+        type: 'rounded', // <-- modul QR jadi rounded, bukan kotak tajam
+        color: '#1a1a1a',
+      },
+      cornersSquareOptions: {
+        type: 'extra-rounded', // <-- 3 kotak besar di pojok dibulatin
+        color: '#1a1a1a',
+      },
+      cornersDotOptions: {
+        type: 'dot', // <-- titik tengah di tiap pojok jadi bulat
+        color: '#1a1a1a',
+      },
+      backgroundOptions: { color: '#ffffff' },
+      image: circularLogo || undefined,
+      imageOptions: {
+        crossOrigin: (circularLogo && circularLogo.startsWith('http')) ? 'anonymous' : undefined,
+        margin: 8,
+        imageSize: 0.25, // <-- proporsi logo ~250/1000, sama seperti sebelumnya
+        hideBackgroundDots: true,
+      },
+    }
+
+    if (!qrCodeInstance.current) {
+      qrCodeInstance.current = new QRCodeStyling(options)
+      qrContainerRef.current.innerHTML = ''
+      qrCodeInstance.current.append(qrContainerRef.current)
+    } else {
+      qrCodeInstance.current.update(options)
+    }
+
+    // Tampilkan di layar 220x220 walau resolusi aslinya 1000x1000 (biar tetap tajam pas di-download)
+    const el = qrContainerRef.current.querySelector('canvas, svg')
+    if (el) {
+      el.style.width = '220px'
+      el.style.height = '220px'
+      el.style.display = 'block'
+    }
+  }, [storeData?.store_url, circularLogo])
+
   // --- FUNGSI UNDUH QR CODE ---
   const handleDownloadQR = (storeName) => {
-    const canvas = document.getElementById('qr-canvas');
-    if (!canvas) return;
-    
-    // Mengubah kanvas menjadi data gambar PNG
-    const pngUrl = canvas.toDataURL("image/png");
-    
-    // Memicu unduhan
-    const link = document.createElement("a");
-    link.href = pngUrl;
+    if (!qrCodeInstance.current) return;
+
     const safeStoreName = storeName ? storeName.replace(/\s+/g, '-').toLowerCase() : 'toko';
-    link.download = `QR-Code-${safeStoreName}.png`; 
-    
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    qrCodeInstance.current.download({ name: `QR-Code-${safeStoreName}`, extension: 'png' });
   };
 
   // 1. Fungsi Tambah Kategori
@@ -87,7 +175,7 @@ export default function Dashboard() {
     setIsSubmitting(true)
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch('http://kedaimenu.test/backend/api/v1/menu/categories', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/categories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ name: newCategoryName })
@@ -116,7 +204,7 @@ export default function Dashboard() {
     setIsSubmitting(true)
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch('http://kedaimenu.test/backend/api/v1/menu/categories', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/categories`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ id: editCategoryData.id, name: editCategoryData.name })
@@ -135,7 +223,7 @@ export default function Dashboard() {
     
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch('http://kedaimenu.test/backend/api/v1/menu/categories', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/categories`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ id: categoryId })
@@ -160,7 +248,7 @@ export default function Dashboard() {
       formData.append('description', newItemData.description)
       if (newItemImage) formData.append('image', newItemImage)
 
-      const res = await fetch('http://kedaimenu.test/backend/api/v1/menu/items', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/items`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: formData
@@ -192,7 +280,7 @@ export default function Dashboard() {
     setIsSubmitting(true)
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch('http://kedaimenu.test/backend/api/v1/menu/items', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/items`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(editItemData)
@@ -211,7 +299,7 @@ export default function Dashboard() {
     
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch('http://kedaimenu.test/backend/api/v1/menu/items', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/items`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ id: itemId })
@@ -258,20 +346,7 @@ export default function Dashboard() {
               <h2 className="text-lg font-semibold text-gray-200 mb-4">QR Code E-Menu</h2>
               
                 <div className="bg-white p-4 rounded-xl mb-4 flex items-center justify-center">
-                    <QRCodeCanvas
-                      id="qr-canvas"
-                      value={storeData.store_url}
-                      size={1000} // <-- 1. Resolusi asli gambar (1000x1000 pixel) untuk hasil cetak tajam
-                      style={{ width: "220px", height: "220px" }} // <-- 2. Menahan tampilannya di layar agar tetap rapi
-                      level={"H"}
-                      includeMargin={true}
-                      imageSettings={storeData.logo_base64 ? {
-                        src: storeData.logo_base64,
-                        height: 250, // <-- 3. Ukuran logo juga diperbesar secara proporsional
-                        width: 250,
-                        excavate: true,
-                      } : undefined}
-                    />
+                    <div ref={qrContainerRef} className="w-[220px] h-[220px] flex items-center justify-center" />
                   </div>
               
               <button 

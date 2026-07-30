@@ -29,13 +29,13 @@ export default function MenuPage() {
   const getFullImageUrl = (path) => {
     if (!path) return null;
     if (path.startsWith('http')) return path;
-    return `http://kedaimenu.test/backend${path}`;
+    return `${import.meta.env.VITE_API_BASE_URL}${path}`;
   };
 
   useEffect(() => {
     const fetchPublicMenu = async () => {
       try {
-        const response = await fetch(`http://kedaimenu.test/backend/api/v1/menu/public?store_id=${storeId}`)
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/public?store_id=${storeId}`)
         const data = await response.json()
 
         if (data.status === 'success') {

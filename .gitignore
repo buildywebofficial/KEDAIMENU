@@ -10,8 +10,8 @@
 **/.env
 
 # Folder Uploads (Abaikan gambar/file yang diupload, tapi pertahankan foldernya)
-uploads/*
-!uploads/.gitkeep
+**/uploads/*
+!**/uploads/.gitkeep
 
 # File sistem (opsional)
 .DS_Store

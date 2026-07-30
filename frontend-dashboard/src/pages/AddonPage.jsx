@@ -32,12 +32,12 @@ const fetchData = async () => {
 
   try {
     const [addonRes, menuRes] = await Promise.all([
-      fetch("http://kedaimenu.test/backend/api/v1/addons/list.php", {
+      fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/addons`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       }),
-      fetch("http://kedaimenu.test/backend/api/v1/menu/items.php", {
+      fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/items`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -139,8 +139,8 @@ const fetchData = async () => {
     try {
       // Arahkan ke berkas PHP yang tepat
       const url = cleanData.id 
-        ? `http://kedaimenu.test/backend/api/v1/addons/update.php` 
-        : `http://kedaimenu.test/backend/api/v1/addons/create.php`;
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/addons/update` 
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/addons/create`;
       
       const res = await fetch(url, {
         method: cleanData.id ? 'PUT' : 'POST', // Pastikan create.php menerima POST dan update.php menerima PUT

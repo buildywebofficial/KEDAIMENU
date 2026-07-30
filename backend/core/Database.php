@@ -5,13 +5,18 @@ class Database {
     private static $instance = null;
     private $conn;
 
-    // Sesuaikan dengan kredensial server lokalmu
-    private $host = '127.0.0.1';
-    private $db_name = 'kedaimenu';
-    private $username = 'root';
-    private $password = 'sasasasa';
+    // Sesuaikan dengan kredensial dari .env
+    private $host;
+    private $db_name;
+    private $username;
+    private $password;
 
     private function __construct() {
+        $this->host = $_ENV['DB_HOST'] ?? '127.0.0.1';
+        $this->db_name = $_ENV['DB_NAME'] ?? 'kedaimenu';
+        $this->username = $_ENV['DB_USER'] ?? 'root';
+        $this->password = $_ENV['DB_PASS'] ?? '';
+
         try {
             $dsn = "mysql:host={$this->host};dbname={$this->db_name};charset=utf8mb4";
             $options = [

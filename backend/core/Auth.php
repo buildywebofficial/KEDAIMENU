@@ -6,9 +6,16 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
 class Auth {
-    // Catatan: Di tahap produksi nanti, secret key ini wajib ditaruh di file .env
-    private static $secret_key = 'rahasia_dapur_kedaimenu_super_aman_2026';
+    // JWT Secret dari .env
+    private static $secret_key = null;
     private static $algorithm = 'HS256';
+
+    private static function getSecretKey() {
+        if (self::$secret_key === null) {
+            self::$secret_key = $_ENV['JWT_SECRET'] ?? 'rahasia_dapur_kedaimenu_super_aman_2026';
+        }
+        return self::$secret_key;
+    }
 
     // Membuat token saat owner/staff login
     public static function generateToken($user) {
@@ -25,13 +32,13 @@ class Auth {
             ]
         ];
 
-        return JWT::encode($payload, self::$secret_key, self::$algorithm);
+        return JWT::encode($payload, self::getSecretKey(), self::$algorithm);
     }
 
     // Membaca dan memvalidasi token dari header request
     public static function verifyToken($token) {
         try {
-            $decoded = JWT::decode($token, new Key(self::$secret_key, self::$algorithm));
+            $decoded = JWT::decode($token, new Key(self::getSecretKey(), self::$algorithm));
             return (array) $decoded->data;
         } catch (Exception $e) {
             // Jika token kadaluarsa atau tidak valid

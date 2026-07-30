@@ -24,7 +24,7 @@ export default function SettingsPage() {
   const getFullImageUrl = (path) => {
     if (!path) return null;
     if (path.startsWith('http')) return path;
-    return `http://kedaimenu.test/backend${path}`;
+    return `${import.meta.env.VITE_API_BASE_URL}${path}`;
   };
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function SettingsPage() {
       }
 
       try {
-        const res = await fetch(`http://kedaimenu.test/backend/api/v1/store/qr`, {
+        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/store/qr`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -86,7 +86,7 @@ export default function SettingsPage() {
     uploadData.append('logo', selectedLogoFile);
 
     try {
-      const res = await fetch(`http://kedaimenu.test/backend/api/v1/store/upload-logo`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/store/upload-logo`, {
         method: 'POST',
         headers: { 
           'Authorization': `Bearer ${token}` 
@@ -135,7 +135,7 @@ export default function SettingsPage() {
     const storeId = userData ? userData.store_id : null;
     
     try {
-      const res = await fetch(`http://kedaimenu.test/backend/api/v1/store/update`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/store/update`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',

@@ -16,7 +16,7 @@ export default function Login() {
     setError(null)
 
     try {
-      const response = await fetch('http://kedaimenu.test/backend/api/v1/auth/login', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
