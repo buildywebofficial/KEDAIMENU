@@ -1,0 +1,18 @@
+# Backend PHP (mengabaikan folder dependency dari Composer)
+**/vendor/
+
+# Frontend Javascript (mengabaikan dependency dari NPM/Yarn)
+**/node_modules/
+**/dist/
+**/build/
+
+# File Environment (Sangat penting agar password database tidak bocor)
+**/.env
+
+# Folder Uploads (Abaikan gambar/file yang diupload, tapi pertahankan foldernya)
+uploads/*
+!uploads/.gitkeep
+
+# File sistem (opsional)
+.DS_Store
+Thumbs.db
