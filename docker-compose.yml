@@ -29,7 +29,7 @@ services:
       DB_DATABASE: kedaimenu
       DB_USERNAME: root
       DB_PASSWORD: root
-      JWT_SECRET: supersecret_kedaimenu_2026
+      JWT_SECRET: supersecret_kedaimenu_2026_very_long_key_for_jwt
     volumes:
       # Mount folder uploads supaya gambar/logo tersimpan persisten
       - kedaimenu_uploads:/var/www/html/uploads
