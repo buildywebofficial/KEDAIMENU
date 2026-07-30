@@ -12,7 +12,7 @@ class Auth {
 
     private static function getSecretKey() {
         if (self::$secret_key === null) {
-            self::$secret_key = $_ENV['JWT_SECRET'] ?? 'rahasia_dapur_kedaimenu_super_aman_2026';
+            self::$secret_key = getenv('JWT_SECRET') ?: ($_ENV['JWT_SECRET'] ?? 'rahasia_dapur_kedaimenu_super_aman_2026');
         }
         return self::$secret_key;
     }

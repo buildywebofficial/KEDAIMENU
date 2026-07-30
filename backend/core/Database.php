@@ -12,10 +12,10 @@ class Database {
     private $password;
 
     private function __construct() {
-        $this->host = $_ENV['DB_HOST'] ?? '127.0.0.1';
-        $this->db_name = $_ENV['DB_NAME'] ?? 'kedaimenu';
-        $this->username = $_ENV['DB_USER'] ?? 'root';
-        $this->password = $_ENV['DB_PASS'] ?? '';
+        $this->host = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? '127.0.0.1');
+        $this->db_name = getenv('DB_DATABASE') ?: ($_ENV['DB_NAME'] ?? 'kedaimenu');
+        $this->username = getenv('DB_USERNAME') ?: ($_ENV['DB_USER'] ?? 'root');
+        $this->password = getenv('DB_PASSWORD') ?: ($_ENV['DB_PASS'] ?? '');
 
         try {
             $dsn = "mysql:host={$this->host};dbname={$this->db_name};charset=utf8mb4";

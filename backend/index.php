@@ -14,7 +14,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 
 // Load .env variables
 $dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
-$dotenv->load();
+$dotenv->safeLoad();
 require_once __DIR__ . '/core/Database.php';
 require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/core/Router.php';
