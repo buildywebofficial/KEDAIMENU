@@ -15,8 +15,17 @@ import {
 } from 'lucide-react'
 
 export default function MenuPage() {
-  const { storeId } = useParams() 
+  let { storeId } = useParams() 
   
+  // Ekstrak subdomain dari hostname
+  const host = window.location.hostname
+  const parts = host.split('.')
+  let subdomain = null
+  // Misal: lokabrew.kedaimenu.pro -> lokabrew
+  if (parts.length >= 3 && parts[0] !== 'www' && parts[0] !== 'menu') {
+    subdomain = parts[0]
+  }
+
   const [storeInfo, setStoreInfo] = useState(null)
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -35,23 +44,36 @@ export default function MenuPage() {
   useEffect(() => {
     const fetchPublicMenu = async () => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/public?store_id=${storeId}`)
-        const data = await response.json()
+        let apiUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/menu/public`
+        if (subdomain) {
+          apiUrl += `?subdomain=${subdomain}`
+        } else if (storeId) {
+          apiUrl += `?store_id=${storeId}`
+        }
 
+        const response = await fetch(apiUrl)
+        const data = await response.json()
+        
         if (data.status === 'success') {
           setStoreInfo(data.data.store)
-          setCategories(data.data.categories || [])
+          setCategories(data.data.categories)
         } else {
-          setError(data.message || 'Menu tidak ditemukan.')
+          setError(data.message)
         }
       } catch (err) {
-        setError('Gagal memuat menu. Periksa koneksi internet Anda.')
+        setError('Gagal memuat menu toko.')
       } finally {
         setLoading(false)
       }
     }
-    if (storeId) fetchPublicMenu()
-  }, [storeId])
+    
+    if (storeId || subdomain) {
+      fetchPublicMenu()
+    } else {
+      setLoading(false)
+      setError('WELCOME')
+    }
+  }, [storeId, subdomain])
 
   // --- HELPER UNTUK IKON KATEGORI DINAMIS ---
   const getCategoryIcon = (catName, isActive) => {
@@ -68,7 +90,28 @@ export default function MenuPage() {
     return <Utensils size={size} className={colorClass} strokeWidth={1.5} />;
   }
 
-  if (loading) return <div className="min-h-screen bg-gray-50 text-gray-500 font-bold flex items-center justify-center">Memuat Katalog...</div>
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#121212] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+      </div>
+    )
+  }
+
+  if (error === 'WELCOME') {
+    return (
+      <div className="min-h-screen bg-[#121212] flex items-center justify-center p-6 text-center">
+        <div className="bg-[#1e1e1e] p-8 rounded-3xl border border-gray-800 shadow-2xl">
+          <div className="text-4xl mb-4">📱</div>
+          <h1 className="text-xl font-bold text-gray-200 mb-2">Selamat Datang di KedaiMenu</h1>
+          <p className="text-gray-400 text-sm">
+            Silakan <span className="text-orange-500 font-bold">Scan QR Code</span> di meja Anda untuk melihat menu dan memesan.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   if (error) return <div className="min-h-screen bg-gray-50 text-red-500 flex items-center justify-center">{error}</div>
 
   const allItems = categories.flatMap(c => c.items || [])

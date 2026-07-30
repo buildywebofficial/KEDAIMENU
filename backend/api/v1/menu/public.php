@@ -3,21 +3,30 @@
 
 $db = Database::getInstance();
 
-// 1. Tangkap parameter store_id langsung dari URL
+// 1. Tangkap parameter store_id atau subdomain dari URL
 $storeId = $_GET['store_id'] ?? null;
+$subdomain = $_GET['subdomain'] ?? null;
 
-if (!$storeId) {
-    Response::json(400, 'error', 'ID Toko tidak valid.');
+if (!$storeId && !$subdomain) {
+    Response::json(400, 'error', 'ID Toko atau Subdomain tidak valid.');
 }
 
-// 2. Ambil profil toko (DITAMBAHKAN slogan dan theme_color untuk UI MenuPage)
-$storeStmt = $db->prepare("SELECT name, slogan, theme_color, logo_url, status, order_online_enabled FROM stores WHERE id = :store_id");
-$storeStmt->execute(['store_id' => $storeId]);
+// 2. Ambil profil toko berdasarkan store_id atau subdomain
+if ($storeId) {
+    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, logo_url, status, order_online_enabled FROM stores WHERE id = :store_id");
+    $storeStmt->execute(['store_id' => $storeId]);
+} else {
+    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, logo_url, status, order_online_enabled FROM stores WHERE subdomain = :subdomain");
+    $storeStmt->execute(['subdomain' => $subdomain]);
+}
 $storeProfile = $storeStmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$storeProfile) {
     Response::json(404, 'error', 'Toko tidak ditemukan atau sudah tutup.');
 }
+
+// Gunakan storeId dari hasil query agar query di bawahnya tetap berjalan normal
+$storeId = $storeProfile['id'];
 
 // 3. Ambil kategori
 $catStmt = $db->prepare("SELECT id, name FROM menu_categories WHERE store_id = :store_id ORDER BY sort_order ASC, id DESC");
