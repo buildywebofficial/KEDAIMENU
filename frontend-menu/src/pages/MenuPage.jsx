@@ -57,6 +57,24 @@ export default function MenuPage() {
         if (data.status === 'success') {
           setStoreInfo(data.data.store)
           setCategories(data.data.categories)
+          
+          // --- SET DYNAMIC TITLE & FAVICON ---
+          if (data.data.store.name) {
+            document.title = `${data.data.store.name} - Menu`;
+          }
+          if (data.data.store.logo_url) {
+            const logoUrl = data.data.store.logo_url.startsWith('http') 
+              ? data.data.store.logo_url 
+              : `${import.meta.env.VITE_API_BASE_URL}${data.data.store.logo_url}`;
+              
+            let link = document.querySelector("link[rel~='icon']");
+            if (!link) {
+              link = document.createElement('link');
+              link.rel = 'icon';
+              document.head.appendChild(link);
+            }
+            link.href = logoUrl;
+          }
         } else {
           setError(data.message)
         }
