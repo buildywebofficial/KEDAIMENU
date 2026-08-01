@@ -79,7 +79,8 @@ export default function MenuPage() {
           setError(data.message)
         }
       } catch (err) {
-        setError('Gagal memuat menu toko.')
+        console.error("Detailed error:", err);
+        setError('Gagal memuat menu toko. Error: ' + (err.message || err.toString()))
       } finally {
         setLoading(false)
       }
