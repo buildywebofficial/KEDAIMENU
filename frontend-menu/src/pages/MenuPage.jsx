@@ -357,9 +357,9 @@ export default function MenuPage() {
       )}
 
       {/* Floating Logo KedaiMenu */}
-      <div className="fixed bottom-24 right-4 z-[50] opacity-90 hover:opacity-100 transition-opacity drop-shadow-md">
-        <a href="https://kedaimenu.pro" target="_blank" rel="noopener noreferrer" className="flex items-center bg-white/95 backdrop-blur-sm p-2 rounded-xl shadow-lg border border-gray-100">
-          <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-6 object-contain" />
+      <div className="fixed bottom-24 right-4 z-[50] opacity-80 hover:opacity-100 transition-opacity drop-shadow-lg">
+        <a href="https://kedaimenu.pro" target="_blank" rel="noopener noreferrer" className="flex items-center block">
+          <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-8 object-contain" />
         </a>
       </div>
 
