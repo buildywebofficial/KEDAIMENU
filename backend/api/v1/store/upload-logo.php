@@ -48,9 +48,13 @@ if (!is_dir($uploadDir)) {
     mkdir($uploadDir, 0777, true); 
 }
 
-// Buat nama file unik
-$extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-$newFileName = 'logo_' . time() . '.' . $extension;
+// Buat nama file unik.
+// PENTING: ekstensi DITENTUKAN dari tipe MIME yang sudah divalidasi, BUKAN dari nama file kiriman user.
+// Mencegah bypass: file .php berheader magic-byte gambar bisa lolos mime_content_type,
+// lalu tersimpan dengan ekstensi .php dan dieksekusi (Remote Code Execution).
+$extMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+$extension = $extMap[$fileType];
+$newFileName = 'logo_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
 $destination = $uploadDir . $newFileName;
 
 // 6. Pindahkan file dari folder sementara (tmp) ke folder tujuan

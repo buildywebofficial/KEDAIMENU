@@ -88,8 +88,11 @@ if ($method === 'POST') {
             mkdir($uploadDir, 0755, true);
         }
 
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $newFileName = 'item_' . time() . '.' . $extension;
+        // Ekstensi DITENTUKAN dari tipe MIME tervalidasi, BUKAN dari nama file kiriman user.
+        // Mencegah bypass upload .php berheader gambar (Remote Code Execution).
+        $extMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        $extension = $extMap[$fileType];
+        $newFileName = 'item_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
         $destination = $uploadDir . $newFileName;
 
         if (move_uploaded_file($file['tmp_name'], $destination)) {
