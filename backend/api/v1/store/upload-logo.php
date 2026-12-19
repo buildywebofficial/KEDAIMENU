@@ -11,8 +11,8 @@ if ($user['role'] !== 'owner') {
 $db = Database::getInstance();
 
 // 2. Cek apakah owner ini punya toko
-$stmt = $db->prepare("SELECT id FROM stores WHERE owner_id = :owner_id");
-$stmt->execute(['owner_id' => $user['id']]);
+$stmt = $db->prepare("SELECT id FROM stores WHERE owner_id = :owner_id OR id = :store_id");
+$stmt->execute(['owner_id' => $user['id'], 'store_id' => $user['store_id'] ?? 0]);
 $store = $stmt->fetch();
 
 if (!$store) {

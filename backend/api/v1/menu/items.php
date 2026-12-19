@@ -17,8 +17,8 @@ $user = AuthMiddleware::check();
 $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
-$stmt = $db->prepare("SELECT id, sync_mode FROM stores WHERE owner_id = :owner_id");
-$stmt->execute(['owner_id' => $user['id']]);
+$stmt = $db->prepare("SELECT id, sync_mode FROM stores WHERE owner_id = :owner_id OR id = :store_id");
+$stmt->execute(['owner_id' => $user['id'], 'store_id' => $user['store_id'] ?? 0]);
 $store = $stmt->fetch();
 
 if (!$store) {

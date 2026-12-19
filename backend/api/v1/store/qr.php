@@ -8,8 +8,8 @@ if ($user['role'] !== 'owner') {
     Response::json(403, 'error', 'Akses ditolak.');
 }
 
-$stmt = $db->prepare("SELECT name, slogan, subdomain, logo_url, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, order_online_enabled, sync_mode, buildypos_tenant_id, buildypos_tenant_domain, last_synced_at FROM stores WHERE owner_id = :owner_id");
-$stmt->execute(['owner_id' => $user['id']]);
+$stmt = $db->prepare("SELECT name, slogan, subdomain, logo_url, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, order_online_enabled, sync_mode, buildypos_tenant_id, buildypos_tenant_domain, last_synced_at FROM stores WHERE owner_id = :owner_id OR id = :store_id");
+$stmt->execute(['owner_id' => $user['id'], 'store_id' => $user['store_id'] ?? 0]);
 $store = $stmt->fetch();
 
 if (!$store) {

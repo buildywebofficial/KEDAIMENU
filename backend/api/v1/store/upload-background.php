@@ -8,8 +8,8 @@ if ($user['role'] !== 'owner') {
 }
 
 $db = Database::getInstance();
-$stmt = $db->prepare("SELECT id, bg_image_url FROM stores WHERE owner_id = :owner_id");
-$stmt->execute(['owner_id' => $user['id']]);
+$stmt = $db->prepare("SELECT id, bg_image_url FROM stores WHERE owner_id = :owner_id OR id = :store_id");
+$stmt->execute(['owner_id' => $user['id'], 'store_id' => $user['store_id'] ?? 0]);
 $store = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$store) {

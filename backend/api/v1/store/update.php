@@ -38,8 +38,8 @@ $bg_overlay_opacity = isset($data->bg_overlay_opacity)
     : null;
 
 try {
-    $stmtCheck = $db->prepare("SELECT id FROM stores WHERE id = :id AND owner_id = :owner_id");
-    $stmtCheck->execute(['id' => $store_id, 'owner_id' => $user['id']]);
+    $stmtCheck = $db->prepare("SELECT id FROM stores WHERE id = :id AND (owner_id = :owner_id OR id = :user_store_id)");
+    $stmtCheck->execute(['id' => $store_id, 'owner_id' => $user['id'], 'user_store_id' => $user['store_id'] ?? 0]);
     if (!$stmtCheck->fetch()) {
         Response::json(403, 'error', 'Toko tidak valid atau Anda tidak memiliki akses ke toko ini.');
     }
