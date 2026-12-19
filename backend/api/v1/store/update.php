@@ -20,9 +20,9 @@ $slogan = isset($data->slogan) ? htmlspecialchars(strip_tags($data->slogan)) : n
 $theme_color = isset($data->theme_color) ? htmlspecialchars(strip_tags($data->theme_color)) : null;
 $order_online_enabled = isset($data->order_online_enabled) ? (int)$data->order_online_enabled : 0;
 
-$allowedTemplates = ['classic', 'neo_retro', 'y2k_street', 'modern_groovy', 'dark_editorial', 'japanese_fusion', 'moody_photo'];
+$allowedTemplates = ['classic', 'neo_retro', 'y2k_street', 'modern_groovy', 'dark_editorial', 'japanese_fusion', 'moody_photo', 'cobalt_cafe', 'retro_poster', 'chalk_zine'];
 $allowedLayouts = ['grid', 'list', 'photo_focus'];
-$allowedFonts = ['modern', 'retro', 'y2k', 'groovy', 'editorial', 'japanese', 'luxury'];
+$allowedFonts = ['modern', 'retro', 'y2k', 'groovy', 'editorial', 'japanese', 'luxury', 'poster_script', 'zine_brush'];
 
 $theme_template = isset($data->theme_template) && in_array($data->theme_template, $allowedTemplates, true)
     ? $data->theme_template

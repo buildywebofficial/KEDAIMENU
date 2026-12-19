@@ -19,6 +19,7 @@ import {
   QrCode,
 } from 'lucide-react';
 import { getThemeTemplate, getFontPreset } from '../config/themePresets';
+import PosterMenuView from '../components/PosterMenuView';
 
 const formatRp = (val) =>
   `Rp ${Math.round(Number(val) || 0).toLocaleString('id-ID')}`;
@@ -297,6 +298,191 @@ export default function MenuPage() {
     borderRadius: tpl.cardRadius,
     backdropFilter: customBgUrl ? 'blur(12px)' : undefined,
   };
+
+  if (tpl.posterMode) {
+    return (
+      <>
+        <PosterMenuView
+          mode={tpl.posterMode}
+          storeInfo={storeInfo}
+          categories={categories}
+          activeCat={activeCat}
+          setActiveCat={setActiveCat}
+          search={search}
+          setSearch={setSearch}
+          onlineOrderEnabled={onlineOrderEnabled}
+          tableFromQr={tableFromQr}
+          themeColor={themeColor}
+          customBgUrl={customBgUrl}
+          bgOverlayOpacity={bgOverlayOpacity}
+          getFullImageUrl={getFullImageUrl}
+          getItemQtyInCart={getItemQtyInCart}
+          onSelectItem={(item) => {
+            setSelectedItem(item);
+            setModalQty(1);
+          }}
+          onQuickAdd={(item) => addToCart(item, 1)}
+        />
+
+        {/* FLOATING CART BAR */}
+        {onlineOrderEnabled && cartCount > 0 && (
+          <div className="fixed bottom-4 inset-x-0 px-4 z-30">
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="max-w-lg mx-auto w-full rounded-2xl px-4 py-3.5 shadow-xl flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+              style={{
+                backgroundColor: themeColor,
+                color: btnTextColor,
+                border: tpl.posterMode === 'chalk_zine' ? '2px solid #FFFFFF' : undefined,
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="bg-black/15 px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums">
+                  {cartCount} item
+                </span>
+                <span className="font-bold text-sm" style={{ fontFamily: font.heading }}>
+                  Lihat Keranjang
+                </span>
+              </div>
+              <div className="flex items-center gap-2 font-extrabold text-sm tabular-nums" style={{ fontFamily: font.heading }}>
+                <span>{formatRp(cartTotal)}</span>
+                <ShoppingBag size={16} />
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* ITEM DETAIL MODAL */}
+        {selectedItem && (
+          <div
+            onClick={() => setSelectedItem(null)}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white text-zinc-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[88vh] flex flex-col animate-sheet"
+            >
+              <div className="relative h-56 bg-zinc-100 shrink-0">
+                {selectedItem.image_url ? (
+                  <img src={getFullImageUrl(selectedItem.image_url)} alt={selectedItem.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-zinc-300">
+                    <ImageIcon size={52} />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedItem(null)}
+                  className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/90 text-zinc-700 flex items-center justify-center shadow"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="p-5 overflow-y-auto flex-1 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-xl font-extrabold text-zinc-900 leading-snug">{selectedItem.name}</h2>
+                  <span className="text-lg font-extrabold shrink-0 tabular-nums" style={{ color: tpl.posterMode === 'chalk_zine' ? '#09090B' : themeColor }}>
+                    {formatRp(selectedItem.price)}
+                  </span>
+                </div>
+                {selectedItem.description && (
+                  <p className="text-sm text-zinc-500 leading-relaxed">{selectedItem.description}</p>
+                )}
+              </div>
+              {onlineOrderEnabled && Number(selectedItem.is_available ?? 1) === 1 && (
+                <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex items-center gap-3">
+                  <div className="flex items-center gap-2 bg-white border border-zinc-200 rounded-xl px-2 py-1.5">
+                    <button type="button" onClick={() => setModalQty((q) => Math.max(1, q - 1))} className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center">
+                      <Minus size={14} />
+                    </button>
+                    <span className="w-6 text-center text-sm font-bold tabular-nums">{modalQty}</span>
+                    <button type="button" onClick={() => setModalQty((q) => Math.min(99, q + 1))} className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center">
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addToCart(selectedItem, modalQty);
+                      setSelectedItem(null);
+                    }}
+                    className="flex-1 py-3 rounded-xl font-bold text-sm shadow-sm bg-zinc-900 text-white"
+                  >
+                    Tambah · {formatRp(Number(selectedItem.price) * modalQty)}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* CART & CHECKOUT DRAWER */}
+        {cartOpen && (
+          <div onClick={() => setCartOpen(false)} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <form onClick={(e) => e.stopPropagation()} onSubmit={handleCheckout} className="bg-white text-zinc-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-sheet">
+              <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-zinc-900">Keranjang Pesanan</h3>
+                <button type="button" onClick={() => setCartOpen(false)} className="p-1.5 rounded-full hover:bg-zinc-100 text-zinc-500">
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="p-5 overflow-y-auto flex-1 space-y-4">
+                {cart.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-zinc-900 truncate">{item.name}</p>
+                      <p className="text-xs font-bold tabular-nums text-zinc-600">{formatRp(item.price * item.qty)}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onClick={() => updateCartQty(item.id, -1)} className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center">
+                        {item.qty === 1 ? <Trash2 size={13} className="text-red-500" /> : <Minus size={13} />}
+                      </button>
+                      <span className="w-6 text-center text-sm font-bold">{item.qty}</span>
+                      <button type="button" onClick={() => updateCartQty(item.id, 1)} className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center">
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <div className="space-y-2.5 bg-zinc-50 p-3.5 rounded-2xl">
+                  <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Nama Pemesan *" className="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-sm" />
+                  <input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="No. WhatsApp (Opsional)" className="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-sm" />
+                  <input type="text" value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} placeholder="Catatan pesanan (opsional)" className="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-sm" />
+                </div>
+                {orderError && <div className="p-2.5 rounded-xl bg-red-50 text-red-600 text-xs">{orderError}</div>}
+                <div className="flex justify-between font-extrabold text-base pt-1">
+                  <span>Total</span>
+                  <span>{formatRp(cartTotal)}</span>
+                </div>
+              </div>
+              <div className="p-4 border-t border-zinc-100 bg-zinc-50">
+                <button type="submit" disabled={submitting} className="w-full py-3.5 rounded-xl bg-zinc-900 text-white font-bold text-sm disabled:opacity-60">
+                  {submitting ? 'Mengirim...' : `Kirim Pesanan · ${formatRp(cartTotal)}`}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ORDER SUCCESS MODAL */}
+        {orderSuccess && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white text-zinc-900 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                <CheckCircle2 size={30} />
+              </div>
+              <h3 className="text-xl font-extrabold">Pesanan Terkirim!</h3>
+              <p className="text-xs text-zinc-500">Order {orderSuccess.buildypos_order_code || '#' + orderSuccess.order_id} — {formatRp(orderSuccess.total)}</p>
+              <button type="button" onClick={() => setOrderSuccess(null)} className="w-full py-3 rounded-xl bg-zinc-900 text-white font-bold text-sm">
+                Kembali ke Menu
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div
