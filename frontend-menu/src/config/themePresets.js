@@ -9,8 +9,8 @@ export const FONT_PRESETS = {
   retro: {
     id: 'retro',
     name: 'Neo-Retro Bold',
-    sample: 'Archivo Black + Space',
-    heading: "'Archivo Black', 'Space Grotesk', sans-serif",
+    sample: 'Bowlby One + Space',
+    heading: "'Bowlby One', 'Archivo Black', sans-serif",
     body: "'Space Grotesk', system-ui, sans-serif",
   },
   y2k: {
@@ -51,9 +51,9 @@ export const FONT_PRESETS = {
   poster_script: {
     id: 'poster_script',
     name: 'Cobalt Poster',
-    sample: 'Archivo + Pacifico',
-    heading: "'Archivo Black', sans-serif",
-    script: "'Pacifico', cursive",
+    sample: 'Dela Gothic + Kaushan',
+    heading: "'Dela Gothic One', 'Archivo Black', sans-serif",
+    script: "'Kaushan Script', cursive",
     body: "'Space Grotesk', system-ui, sans-serif",
   },
   zine_brush: {

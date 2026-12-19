@@ -90,13 +90,13 @@ export default function PosterMenuView({
               <div className="relative inline-block">
                 <h1
                   className="text-[3.4rem] sm:text-[4.6rem] leading-[0.88] tracking-tighter uppercase select-none"
-                  style={{ fontFamily: "'Archivo Black', sans-serif", color: blue }}
+                  style={{ fontFamily: "'Dela Gothic One', 'Archivo Black', sans-serif", color: blue }}
                 >
                   MENU
                 </h1>
                 <span
                   className="block -mt-5 sm:-mt-6 text-2xl sm:text-3xl -rotate-3 drop-shadow-[0_2px_0_#F8FAFC]"
-                  style={{ fontFamily: "'Pacifico', cursive", color: blue }}
+                  style={{ fontFamily: "'Kaushan Script', cursive", color: blue }}
                 >
                   {storeInfo?.name || 'Coffee'}
                 </span>
@@ -179,7 +179,7 @@ export default function PosterMenuView({
                   <section key={cat.id} className="space-y-2.5">
                     <h2
                       className="text-lg sm:text-xl uppercase tracking-tight pb-1.5 border-b-[3px]"
-                      style={{ fontFamily: "'Archivo Black', sans-serif", borderColor: blue, color: blue }}
+                      style={{ fontFamily: "'Dela Gothic One', 'Archivo Black', sans-serif", borderColor: blue, color: blue }}
                     >
                       {cat.name}
                     </h2>
@@ -297,7 +297,7 @@ export default function PosterMenuView({
               <div className="relative">
                 <h1
                   className="text-[3.5rem] sm:text-[5rem] leading-[0.85] tracking-tighter uppercase"
-                  style={{ fontFamily: "'Archivo Black', sans-serif", color: forest }}
+                  style={{ fontFamily: "'Bowlby One', 'Archivo Black', sans-serif", color: forest }}
                 >
                   MENU
                 </h1>
@@ -307,7 +307,7 @@ export default function PosterMenuView({
                   style={{ color: orange }}
                 />
               </div>
-              <div className="text-right font-extrabold text-[11px] sm:text-xs uppercase leading-tight -rotate-3 pt-1" style={{ color: forest }}>
+              <div className="text-right text-sm sm:text-base uppercase leading-[0.95] -rotate-6 pt-1" style={{ color: forest, fontFamily: "'Caveat Brush', cursive" }}>
                 <div>GOOD</div>
                 <div>FOOD</div>
                 <div style={{ color: orange }}>GOOD</div>
@@ -397,7 +397,7 @@ export default function PosterMenuView({
                     <div className="flex items-center gap-3">
                       <h2
                         className="text-2xl sm:text-3xl uppercase tracking-tight leading-none shrink-0"
-                        style={{ fontFamily: "'Archivo Black', sans-serif", color: headColor }}
+                        style={{ fontFamily: "'Bowlby One', 'Archivo Black', sans-serif", color: headColor }}
                       >
                         {cat.name}
                       </h2>
@@ -510,7 +510,7 @@ export default function PosterMenuView({
       style={{
         backgroundColor: '#060606',
         color: '#FFFFFF',
-        fontFamily: "'Space Grotesk', system-ui, sans-serif",
+        fontFamily: "'Barlow Condensed', 'Space Grotesk', system-ui, sans-serif",
       }}
     >
       {customBgUrl && (
@@ -532,8 +532,8 @@ export default function PosterMenuView({
           <div>
             <div className="inline-block bg-white text-black px-3.5 py-1.5 -rotate-2 shadow-[4px_4px_0_rgba(255,255,255,0.25)]">
               <h1
-                className="text-xl sm:text-2xl uppercase tracking-wider leading-none"
-                style={{ fontFamily: "'Permanent Marker', cursive" }}
+                className="text-2xl sm:text-3xl uppercase tracking-wide leading-none"
+                style={{ fontFamily: "'Anton', sans-serif" }}
               >
                 {storeInfo?.name || 'STREET ZINE'}
               </h1>
@@ -627,7 +627,7 @@ export default function PosterMenuView({
                         }`}
                       >
                         <div className="flex items-baseline gap-1.5">
-                          <span className="font-semibold text-xs sm:text-sm text-white shrink-0 max-w-[62%] truncate">
+                          <span className="font-semibold text-sm sm:text-base tracking-wide text-white shrink-0 max-w-[62%] truncate">
                             {item.name}
                           </span>
                           {qty > 0 && (
@@ -636,7 +636,7 @@ export default function PosterMenuView({
                             </span>
                           )}
                           <span className="flex-1 border-b border-dotted border-white/40 mx-1 translate-y-[-3px]" />
-                          <span className="font-bold text-xs sm:text-sm tabular-nums text-white shrink-0">
+                          <span className="font-bold text-sm sm:text-base tabular-nums text-white shrink-0">
                             {formatRp(item.price)}
                           </span>
                           {onlineOrderEnabled && !soldOut && (
