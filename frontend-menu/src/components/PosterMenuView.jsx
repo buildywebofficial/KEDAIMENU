@@ -1,4 +1,19 @@
 import { Search, X, Plus, Sparkles } from 'lucide-react';
+import {
+  CobaltCoffeeCupIcon,
+  CobaltRadiantEye,
+  CobaltCoffeeBag,
+  CobaltCoffeeCartIllustration,
+  RetroCartoonEyes,
+  RetroStarburstBadge,
+  RetroSodaCup,
+  RetroGlobeIcon,
+  RetroSquiggleArrow,
+  ZineCatEars,
+  ZineRelaxCharacter,
+  ZinePeaceHand,
+  ZineLightningDivider,
+} from './PosterDoodles';
 
 const formatRp = (val) =>
   `Rp ${Math.round(Number(val) || 0).toLocaleString('id-ID')}`;
@@ -87,19 +102,35 @@ export default function PosterMenuView({
           <div className="flex-1 min-w-0 px-4 sm:px-6 pt-6 pb-8">
             {/* Giant MENU + Script Overlay Header */}
             <header className="text-center pb-4 border-b-2" style={{ borderColor: blue }}>
-              <div className="relative inline-block">
-                <h1
-                  className="text-[3.4rem] sm:text-[4.6rem] leading-[0.88] tracking-tighter uppercase select-none"
-                  style={{ fontFamily: "'Dela Gothic One', 'Archivo Black', sans-serif", color: blue }}
-                >
-                  MENU
-                </h1>
-                <span
-                  className="block -mt-5 sm:-mt-6 text-2xl sm:text-3xl -rotate-3 drop-shadow-[0_2px_0_#F8FAFC]"
-                  style={{ fontFamily: "'Kaushan Script', cursive", color: blue }}
-                >
-                  {storeInfo?.name || 'Coffee'}
-                </span>
+              <div className="relative inline-flex items-center justify-center gap-1">
+                <div className="relative">
+                  <div className="flex items-center justify-center">
+                    <h1
+                      className="text-[3.3rem] sm:text-[4.6rem] leading-[0.88] tracking-tighter uppercase select-none"
+                      style={{ fontFamily: "'Dela Gothic One', 'Archivo Black', sans-serif", color: blue }}
+                    >
+                      MEN
+                    </h1>
+                    <div className="relative inline-flex items-center justify-center">
+                      <span
+                        className="text-[3.3rem] sm:text-[4.6rem] leading-[0.88] tracking-tighter uppercase select-none"
+                        style={{ fontFamily: "'Dela Gothic One', 'Archivo Black', sans-serif", color: blue }}
+                      >
+                        U
+                      </span>
+                      <CobaltCoffeeCupIcon color={blue} className="w-6 h-8 sm:w-8 sm:h-10 absolute -top-1.5" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between -mt-4 sm:-mt-5 px-1">
+                    <span
+                      className="text-2xl sm:text-3xl -rotate-6 drop-shadow-[0_2px_0_#F8FAFC]"
+                      style={{ fontFamily: "'Kaushan Script', cursive", color: blue }}
+                    >
+                      {storeInfo?.name || 'Coffee'}
+                    </span>
+                    <CobaltRadiantEye color={blue} className="w-10 h-7 sm:w-12 sm:h-8" />
+                  </div>
+                </div>
               </div>
 
               <div
@@ -175,8 +206,9 @@ export default function PosterMenuView({
                   Menu tidak ditemukan
                 </div>
               ) : (
-                visibleCategories.map((cat) => (
+                visibleCategories.map((cat, catIdx) => (
                   <section key={cat.id} className="space-y-2.5">
+                    {catIdx === 1 && <CobaltCoffeeBag color={blue} className="w-6 h-8 -mb-1" />}
                     <h2
                       className="text-lg sm:text-xl uppercase tracking-tight pb-1.5 border-b-[3px]"
                       style={{ fontFamily: "'Dela Gothic One', 'Archivo Black', sans-serif", borderColor: blue, color: blue }}
@@ -245,7 +277,11 @@ export default function PosterMenuView({
               )}
             </main>
 
-            <footer className="mt-8 pt-4 border-t-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest" style={{ borderColor: blue }}>
+            <div className="mt-8 pt-2">
+              <CobaltCoffeeCartIllustration color={blue} storeName={storeInfo?.name} />
+            </div>
+
+            <footer className="mt-4 pt-4 border-t-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest" style={{ borderColor: blue }}>
               <span>{storeInfo?.name}</span>
               <a href="https://kedaimenu.pro" target="_blank" rel="noreferrer" className="opacity-75 hover:opacity-100">
                 Powered by KedaiMenu
@@ -293,7 +329,7 @@ export default function PosterMenuView({
         <div className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-8">
           {/* Giant Retro Poster Masthead */}
           <header className="pb-4">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <div className="relative">
                 <h1
                   className="text-[3.5rem] sm:text-[5rem] leading-[0.85] tracking-tighter uppercase"
@@ -394,7 +430,7 @@ export default function PosterMenuView({
                 const headColor = isOrange ? orange : forest;
                 return (
                   <section key={cat.id} className="space-y-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <h2
                         className="text-2xl sm:text-3xl uppercase tracking-tight leading-none shrink-0"
                         style={{ fontFamily: "'Bowlby One', 'Archivo Black', sans-serif", color: headColor }}
@@ -405,6 +441,9 @@ export default function PosterMenuView({
                         className="h-3.5 flex-1 rounded-sm opacity-85"
                         style={checkerStyle(headColor, 'transparent', 10)}
                       />
+                      {idx === 0 && <RetroStarburstBadge color={orange} textTop="FRESH" textBottom="& TASTY!" />}
+                      {idx === 1 && <RetroCartoonEyes className="w-11 h-7 shrink-0" />}
+                      {idx === 2 && <RetroSquiggleArrow color={forest} className="w-10 h-6 shrink-0" />}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -473,9 +512,20 @@ export default function PosterMenuView({
             )}
           </main>
 
+          <div className="mt-6 rounded-2xl p-4 flex items-center justify-between gap-3 text-[#FAF5EC]" style={{ backgroundColor: orange }}>
+            <div>
+              <p className="text-[11px] uppercase tracking-wider font-extrabold opacity-85">SPECIAL VIBES</p>
+              <p className="text-lg font-extrabold leading-tight" style={{ fontFamily: "'Bowlby One', sans-serif" }}>
+                {storeInfo?.slogan || 'QUALITY FOOD FOR GOOD PEOPLE'}
+              </p>
+            </div>
+            <RetroSodaCup color="#FAF5EC" className="w-9 h-12 shrink-0" />
+          </div>
+
           {/* Authentic Retro Poster Footer with Barcode + Checkerboard */}
           <footer className="mt-8 pt-4 border-t-2 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: forest }}>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
+              <RetroGlobeIcon color={orange} className="w-7 h-7 shrink-0" />
               <div className="flex items-end gap-[2px] h-6" aria-hidden="true">
                 {[3, 1, 2, 4, 1, 2, 3, 1, 2, 1, 4, 2].map((w, i) => (
                   <span key={i} style={{ width: `${w}px`, height: '100%', backgroundColor: forest }} />
@@ -530,13 +580,16 @@ export default function PosterMenuView({
         {/* Punk / Zine Tilted Sticker Masthead */}
         <header className="flex items-center justify-between gap-3 pb-5 border-b border-white/25">
           <div>
-            <div className="inline-block bg-white text-black px-3.5 py-1.5 -rotate-2 shadow-[4px_4px_0_rgba(255,255,255,0.25)]">
+            <div className="relative inline-block">
+              <ZineCatEars className="w-9 h-5 -mb-1.5 ml-3 relative z-10" />
+              <div className="inline-block bg-white text-black px-3.5 py-1.5 -rotate-2 shadow-[4px_4px_0_rgba(255,255,255,0.25)]">
               <h1
                 className="text-2xl sm:text-3xl uppercase tracking-wide leading-none"
                 style={{ fontFamily: "'Anton', sans-serif" }}
               >
                 {storeInfo?.name || 'STREET ZINE'}
               </h1>
+            </div>
             </div>
             {storeInfo?.slogan && (
               <p className="text-xs text-zinc-400 mt-2.5 italic">{storeInfo.slogan}</p>
@@ -605,8 +658,19 @@ export default function PosterMenuView({
           {visibleCategories.length === 0 ? (
             <div className="text-center py-10 text-xs text-zinc-400">Menu tidak ditemukan.</div>
           ) : (
-            visibleCategories.map((cat) => (
+            visibleCategories.map((cat, zIdx) => (
               <section key={cat.id}>
+                {zIdx === 1 && (
+                  <div className="flex justify-end -mt-2 mb-1">
+                    <ZineRelaxCharacter className="w-36 h-16" />
+                  </div>
+                )}
+                {zIdx === 2 && (
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <ZineLightningDivider className="flex-1 h-4" />
+                    <ZinePeaceHand className="w-12 h-14 shrink-0" />
+                  </div>
+                )}
                 <h2
                   className="text-xl sm:text-2xl uppercase tracking-wide mb-2 -rotate-1 inline-block"
                   style={{ fontFamily: "'Permanent Marker', cursive" }}
