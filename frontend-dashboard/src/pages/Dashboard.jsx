@@ -43,6 +43,7 @@ export default function Dashboard() {
   const [circularLogo, setCircularLogo] = useState(null) // <-- logo yang sudah di-crop bulat
   
   const [storeData, setStoreData] = useState(null)
+  const isLinkedToBuildyPOS = storeData?.sync_mode === 'buildypos_linked'
   const [menus, setMenus] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -387,11 +388,28 @@ export default function Dashboard() {
         <div>
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold text-gray-100">Daftar Menu</h2>
-            <button onClick={() => setIsCategoryModalOpen(true)} className="px-4 py-2 bg-pastel-primary text-charcoal-dark font-bold rounded-lg text-sm hover:opacity-90 transition-opacity">
+            {!isLinkedToBuildyPOS ? (
+              <button onClick={() => setIsCategoryModalOpen(true)} className="px-4 py-2 bg-pastel-primary text-charcoal-dark font-bold rounded-lg text-sm hover:opacity-90 transition-opacity">
               + Tambah Kategori
             </button>
+            ) : (
+              <span className="text-xs px-3 py-1.5 rounded-lg bg-blue-950/60 text-blue-300 border border-blue-800/60 font-semibold">
+                🔒 Dikelola dari BuildyPOS
+              </span>
+            )}
           </div>
 
+          {isLinkedToBuildyPOS && (
+            <div className="mb-4 p-4 rounded-xl bg-blue-950/40 border border-blue-800/60 text-blue-200 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="font-bold text-blue-100">🔒 Menu & Harga Dikelola dari BuildyPOS</p>
+                <p className="text-xs text-blue-300/90 mt-0.5">
+                  Toko ini terhubung dengan BuildyPOS ({storeData?.buildypos_tenant_domain || 'linked'}). Edit produk, harga, & stok dilakukan di BuildyPOS lalu klik Sync.
+                  {storeData?.last_synced_at ? ` Terakhir sync: ${storeData.last_synced_at}` : ''}
+                </p>
+              </div>
+            </div>
+          )}
           <div className="space-y-6">
             {menus.length === 0 ? (
               <div className="p-8 text-center bg-charcoal rounded-xl border border-gray-800 border-dashed text-gray-500">Belum ada menu.</div>
@@ -402,7 +420,8 @@ export default function Dashboard() {
                     <h3 className="text-lg font-semibold text-pastel-secondary">{cat.name || cat.category_name}</h3>
                     
                     {/* TOMBOL AKSI KATEGORI */}
-                    <div className="space-x-2 flex items-center">
+                    {!isLinkedToBuildyPOS ? (
+                      <div className="space-x-2 flex items-center">
                       <button 
                         onClick={() => openEditCategoryModal(cat)}
                         className="text-xs px-3 py-1 bg-gray-800 text-gray-300 rounded hover:text-white transition-colors"
@@ -422,6 +441,9 @@ export default function Dashboard() {
                         + Item Baru
                       </button>
                     </div>
+                    ) : (
+                      <span className="text-[11px] px-2.5 py-1 rounded bg-gray-800 text-gray-400">Sync BuildyPOS</span>
+                    )}
                   </div>
                   
                   <div className="space-y-3 mt-4">
@@ -439,10 +461,16 @@ export default function Dashboard() {
                             <p className="text-sm text-pastel-accent mt-1">Rp {parseInt(item.price).toLocaleString('id-ID')}</p>
                           </div>
                         </div>
-                        <div className="space-x-2 flex items-center">
-                          <button onClick={() => openEditModal(item)} className="text-xs px-3 py-1 text-gray-300 hover:text-white bg-gray-800 rounded transition-colors">Edit</button>
-                          <button onClick={() => handleDeleteItem(item.id)} className="text-xs px-3 py-1 text-red-400 hover:text-red-300 bg-red-950/40 rounded border border-red-900/50 transition-colors">Hapus</button>
-                        </div>
+                        {!isLinkedToBuildyPOS ? (
+                          <div className="space-x-2 flex items-center">
+                            <button onClick={() => openEditModal(item)} className="text-xs px-3 py-1 text-gray-300 hover:text-white bg-gray-800 rounded transition-colors">Edit</button>
+                            <button onClick={() => handleDeleteItem(item.id)} className="text-xs px-3 py-1 text-red-400 hover:text-red-300 bg-red-950/40 rounded border border-red-900/50 transition-colors">Hapus</button>
+                          </div>
+                        ) : (
+                          <span className={`text-xs px-2.5 py-1 rounded font-semibold ${Number(item.is_available) === 1 ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/50' : 'bg-red-950/60 text-red-300 border border-red-800/50'}`}>
+                            {Number(item.is_available) === 1 ? 'Tersedia' : 'Stok Habis'}
+                          </span>
+                        )}
                       </div>
                     ))}
                     {(!cat.items || cat.items.length === 0) && <p className="text-sm text-gray-500 italic">Belum ada item di kategori ini.</p>}

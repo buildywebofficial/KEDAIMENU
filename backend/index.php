@@ -2,7 +2,7 @@
 // --- CORS HEADERS (SURAT IZIN BROWSER) ---
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Store-Subdomain");
+header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Store-Subdomain, X-BuildyPOS-Secret, X-Integration-Key");
 
 // Jika browser mengirim 'Preflight Request' (OPTIONS), langsung beri OK dan hentikan eksekusi
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -130,6 +130,15 @@ $router->add('PUT', '/api/v1/addons/update', function() {
 // Endpoint untuk mengambil daftar addons
 $router->add('GET', '/api/v1/addons', function() {
     require_once __DIR__ . '/api/v1/addons/list.php'; 
+});
+
+// --- ENDPOINT SYNC BUILDYPOS ---
+$router->add('POST', '/api/v1/sync/link-buildypos', function() {
+    require_once __DIR__ . '/api/v1/sync/link-buildypos.php';
+});
+
+$router->add('POST', '/api/v1/sync/from-buildypos', function() {
+    require_once __DIR__ . '/api/v1/sync/from-buildypos.php';
 });
 
 $requestUri = $_SERVER['REQUEST_URI'];

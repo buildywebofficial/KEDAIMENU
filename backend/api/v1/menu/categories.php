@@ -7,7 +7,7 @@ $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
 // 2. Cari store_id milik user ini
-$stmt = $db->prepare("SELECT id FROM stores WHERE owner_id = :owner_id");
+$stmt = $db->prepare("SELECT id, sync_mode FROM stores WHERE owner_id = :owner_id");
 $stmt->execute(['owner_id' => $user['id']]);
 $store = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -15,6 +15,10 @@ if (!$store) {
     Response::json(404, 'error', 'Toko tidak ditemukan. Silakan buat toko terlebih dahulu.');
 }
 $storeId = $store['id'];
+
+if ($method !== 'GET' && ($store['sync_mode'] ?? 'standalone') === 'buildypos_linked') {
+    Response::json(403, 'error', 'Kategori & menu dikelola otomatis dari BuildyPOS. Ubah di BuildyPOS lalu klik Sync.');
+}
 
 // ==========================================
 // HANDLE POST: CREATE KATEGORI

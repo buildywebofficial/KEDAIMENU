@@ -17,7 +17,7 @@ $user = AuthMiddleware::check();
 $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
-$stmt = $db->prepare("SELECT id FROM stores WHERE owner_id = :owner_id");
+$stmt = $db->prepare("SELECT id, sync_mode FROM stores WHERE owner_id = :owner_id");
 $stmt->execute(['owner_id' => $user['id']]);
 $store = $stmt->fetch();
 
@@ -26,6 +26,11 @@ if (!$store) {
     exit;
 }
 $storeId = $store['id'];
+
+if ($method !== 'GET' && ($store['sync_mode'] ?? 'standalone') === 'buildypos_linked') {
+    Response::json(403, 'error', 'Menu & harga dikelola otomatis dari BuildyPOS. Ubah di BuildyPOS lalu klik Sync.');
+    exit;
+}
 
 if ($method === 'POST') {
     if ($user['role'] !== 'owner') {
