@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { getThemeTemplate, getFontPreset } from '../config/themePresets';
 import PosterMenuView from '../components/PosterMenuView';
+import LandingPage from './LandingPage';
 
 const formatRp = (val) =>
   `Rp ${Math.round(Number(val) || 0).toLocaleString('id-ID')}`;
@@ -265,20 +266,7 @@ export default function MenuPage() {
   }
 
   if (error === 'WELCOME') {
-    return (
-      <div className="min-h-screen bg-[#09090B] text-zinc-100 flex items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-[#111114] border border-white/10 rounded-3xl p-8 text-center shadow-2xl space-y-4">
-          <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-12 w-auto mx-auto object-contain" />
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
-            <QrCode size={24} />
-          </div>
-          <h1 className="font-display text-xl font-extrabold text-white">Selamat Datang di KedaiMenu</h1>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            Silakan <span className="text-amber-400 font-semibold">Scan QR Code</span> di meja Anda untuk membuka menu digital dan memesan langsung.
-          </p>
-        </div>
-      </div>
-    );
+    return <LandingPage />;
   }
 
   if (error) {
