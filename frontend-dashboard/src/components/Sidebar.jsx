@@ -60,7 +60,7 @@ export default function Sidebar({ isOpen, onClose, theme, onToggleTheme }) {
             <img
               src="/kedaimenu-logo.png"
               alt="KedaiMenu"
-              className="h-7 w-auto object-contain"
+              className="h-8 w-auto object-contain"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}

@@ -268,7 +268,7 @@ export default function MenuPage() {
     return (
       <div className="min-h-screen bg-[#09090B] text-zinc-100 flex items-center justify-center p-6">
         <div className="max-w-sm w-full bg-[#111114] border border-white/10 rounded-3xl p-8 text-center shadow-2xl space-y-4">
-          <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-10 w-auto mx-auto object-contain" />
+          <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-12 w-auto mx-auto object-contain" />
           <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
             <QrCode size={24} />
           </div>
@@ -963,7 +963,7 @@ export default function MenuPage() {
             <span className="text-[11px] font-medium" style={{ color: customBgUrl ? '#E4E4E7' : tpl.textMuted }}>
               Powered by
             </span>
-            <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-5 w-auto object-contain" />
+            <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-7 w-auto object-contain" />
           </a>
         </footer>
       </div>
