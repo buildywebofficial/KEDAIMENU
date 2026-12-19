@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { getThemeTemplate, getFontPreset } from '../config/themePresets';
 import PosterMenuView from '../components/PosterMenuView';
+import { ThemeHeroDecoration, ThemeHeroBottomBorder, ThemeFooterDoodle } from '../components/ThemeDecorations';
 import LandingPage from './LandingPage';
 
 const formatRp = (val) =>
@@ -563,8 +564,10 @@ export default function MenuPage() {
                 )}
               </div>
             </div>
+            <ThemeHeroDecoration templateId={tpl.id} accent={themeColor} />
           </div>
         </header>
+        <ThemeHeroBottomBorder templateId={tpl.id} accent={themeColor} />
 
         {/* STICKY SEARCH & CATEGORY BAR */}
         <div
@@ -942,6 +945,7 @@ export default function MenuPage() {
 
         {/* CLEAN BRAND FOOTER */}
         <footer className="px-4 py-6 text-center" style={{ borderTop: tpl.cardBorder }}>
+          <ThemeFooterDoodle templateId={tpl.id} accent={themeColor} />
           <a
             href="https://kedaimenu.pro"
             target="_blank"
