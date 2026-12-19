@@ -2,43 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-charcoal text-gray-100 min-h-screen font-sans antialiased;
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-[#FAFAFA] text-zinc-900 dark:bg-[#09090B] dark:text-zinc-100 min-h-screen antialiased selection:bg-amber-500/20 selection:text-amber-500;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* --- PENGATURAN CETAK STRUK THERMAL --- */
 @media print {
-  /* 1. PAKSA UKURAN KERTAS & BUANG HEADER/FOOTER URL BROWSER */
   @page {
-    size: 80mm auto; /* Ukuran standar printer thermal kasir */
-    margin: 0; /* Menghilangkan teks tanggal dan URL localhost di pojokan */
+    size: 80mm auto;
+    margin: 0;
   }
-
-  /* 2. Sembunyikan elemen dashboard */
   body * {
     visibility: hidden;
   }
-  
-  /* 3. Tampilkan HANYA area struk */
   #printable-receipt, #printable-receipt * {
     visibility: visible;
   }
-  
-  /* 4. Format layout struk */
   #printable-receipt {
-/* Ini akan membuat struk berada di tengah kertas A4 saat di-Save as PDF */
-    margin: 0 auto; 
+    margin: 0 auto;
     left: 0;
     right: 0;
     top: 0;
     width: 100%;
-    margin: 0;
-    padding: 5mm; /* Jarak aman agar teks tidak terpotong tepi kertas */
+    padding: 5mm;
     color: black !important;
     background: white !important;
   }
-
-  /* 5. Sembunyikan tombol saat mencetak */
   .no-print {
     display: none !important;
   }

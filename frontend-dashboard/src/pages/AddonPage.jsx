@@ -166,16 +166,16 @@ const fetchData = async () => {
     }
   };
 
-  if (loading) return <div className="min-h-screen bg-[#0a0a0c] text-[#BB7A46] font-bold flex items-center justify-center">Memuat Data...</div>;
+  if (loading) return <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#BB7A46] font-bold flex items-center justify-center">Memuat Data...</div>;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0c] text-gray-200 p-6 md:p-10 font-sans">
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100 p-6 md:p-10 font-sans">
       <div className="max-w-4xl mx-auto">
         
         {/* HEADER */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 border-b border-gray-800 pb-6">
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 border-b border-zinc-200/80 dark:border-white/[0.08] pb-6">
           <div>
-            <h1 className="text-3xl font-black text-white">Ekstra & Varian</h1>
+            <h1 className="text-3xl font-black text-zinc-900 dark:text-white">Ekstra & Varian</h1>
             <p className="text-sm text-gray-500 mt-1">Kelola pilihan tambahan (topping, level pedas) untuk menu kedaimu.</p>
           </div>
           <button 
@@ -190,16 +190,16 @@ const fetchData = async () => {
         {/* LIST GRUP ADD-ON */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {addonGroups.length === 0 ? (
-            <div className="col-span-full bg-[#151518] border border-gray-800 rounded-3xl p-10 text-center flex flex-col items-center">
+            <div className="col-span-full bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.08] rounded-3xl p-10 text-center flex flex-col items-center">
               <AlertCircle size={48} className="text-gray-600 mb-4" />
               <p className="text-gray-400 font-medium">Belum ada Add-on yang dibuat.</p>
             </div>
           ) : (
             addonGroups.map(group => (
-              <div key={group.id} className="bg-[#151518] border border-gray-800 rounded-2xl p-6 shadow-xl relative group">
+              <div key={group.id} className="bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.08] rounded-2xl p-6 shadow-xl relative group">
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <h3 className="text-lg font-bold text-white">{group.name}</h3>
+                    <h3 className="text-lg font-bold text-zinc-900 dark:text-white">{group.name}</h3>
                     <div className="flex gap-2 mt-1.5">
                       <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">
                         {group.selection_type === 'single' ? 'Pilih Satu' : 'Pilih Banyak'}
@@ -212,14 +212,14 @@ const fetchData = async () => {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => openModal(group)} className="p-2 text-gray-400 hover:text-white bg-[#0a0a0c] rounded-lg border border-gray-800"><Edit2 size={16} /></button>
-                    <button className="p-2 text-red-500 hover:text-red-400 bg-[#0a0a0c] rounded-lg border border-gray-800"><Trash2 size={16} /></button>
+                    <button onClick={() => openModal(group)} className="p-2 text-gray-400 hover:text-zinc-900 dark:text-white bg-[#FAFAFA] dark:bg-[#09090B] rounded-lg border border-zinc-200/80 dark:border-white/[0.08]"><Edit2 size={16} /></button>
+                    <button className="p-2 text-red-500 hover:text-red-400 bg-[#FAFAFA] dark:bg-[#09090B] rounded-lg border border-zinc-200/80 dark:border-white/[0.08]"><Trash2 size={16} /></button>
                   </div>
                 </div>
                 
                 <div className="space-y-2 mb-4">
                   {group.addons?.map(opt => (
-                    <div key={opt.id} className="flex justify-between text-sm border-b border-gray-800/50 pb-1">
+                    <div key={opt.id} className="flex justify-between text-sm border-b border-zinc-200/80 dark:border-white/[0.08] pb-1">
                       <span className="text-gray-300">{opt.name}</span>
                       <span className="text-gray-500">
                         {parseFloat(opt.price) > 0 ? `+Rp ${parseFloat(opt.price).toLocaleString('id-ID')}` : 'Gratis'}
@@ -228,7 +228,7 @@ const fetchData = async () => {
                   ))}
                 </div>
 
-                <div className="pt-3 border-t border-gray-800">
+                <div className="pt-3 border-t border-zinc-200/80 dark:border-white/[0.08]">
                   <p className="text-xs font-bold text-gray-500 mb-2">Tersedia untuk {group.linked_menus?.length || 0} Menu:</p>
                   <p className="text-xs text-gray-400 truncate">
                     {menuItems.filter(m => group.linked_menus?.includes(m.id)).map(m => m.name).join(', ') || '-'}
@@ -243,11 +243,11 @@ const fetchData = async () => {
       {/* --- MODAL FORM --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-[#151518] w-full max-w-2xl max-h-[90vh] rounded-[2rem] border border-gray-800 shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-[#111114] w-full max-w-2xl max-h-[90vh] rounded-[2rem] border border-zinc-200/80 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
             
-            <div className="px-6 py-5 border-b border-gray-800 flex justify-between items-center bg-[#1a1a1f]">
-              <h2 className="text-xl font-black text-white">{formData.id ? 'Edit Grup Add-on' : 'Buat Grup Add-on Baru'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-white p-1"><X size={24} /></button>
+            <div className="px-6 py-5 border-b border-zinc-200/80 dark:border-white/[0.08] flex justify-between items-center bg-[#1a1a1f]">
+              <h2 className="text-xl font-black text-zinc-900 dark:text-white">{formData.id ? 'Edit Grup Add-on' : 'Buat Grup Add-on Baru'}</h2>
+              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-zinc-900 dark:text-white p-1"><X size={24} /></button>
             </div>
             
             <div className="p-6 overflow-y-auto no-scrollbar flex-1">
@@ -261,7 +261,7 @@ const fetchData = async () => {
                       type="text" required
                       value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})}
                       placeholder="Misal: Pilihan Susu, Level Pedas"
-                      className="w-full bg-[#0a0a0c] border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#BB7A46]"
+                      className="w-full bg-[#FAFAFA] dark:bg-[#09090B] border border-gray-700 rounded-xl px-4 py-3 text-zinc-900 dark:text-white focus:outline-none focus:border-[#BB7A46]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -269,7 +269,7 @@ const fetchData = async () => {
                       <label className="block text-sm font-bold text-gray-400 mb-2">Aturan Pilihan</label>
                       <select 
                         value={formData.selection_type} onChange={(e) => setFormData({...formData, selection_type: e.target.value})}
-                        className="w-full bg-[#0a0a0c] border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#BB7A46]"
+                        className="w-full bg-[#FAFAFA] dark:bg-[#09090B] border border-gray-700 rounded-xl px-4 py-3 text-zinc-900 dark:text-white focus:outline-none focus:border-[#BB7A46]"
                       >
                         <option value="single">Hanya Boleh Pilih 1 (Single)</option>
                         <option value="multiple">Bisa Pilih Banyak (Multiple)</option>
@@ -279,7 +279,7 @@ const fetchData = async () => {
                       <label className="block text-sm font-bold text-gray-400 mb-2">Sifat</label>
                       <select 
                         value={formData.is_required} onChange={(e) => setFormData({...formData, is_required: parseInt(e.target.value)})}
-                        className="w-full bg-[#0a0a0c] border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#BB7A46]"
+                        className="w-full bg-[#FAFAFA] dark:bg-[#09090B] border border-gray-700 rounded-xl px-4 py-3 text-zinc-900 dark:text-white focus:outline-none focus:border-[#BB7A46]"
                       >
                         <option value={0}>Opsional (Boleh Dilewati)</option>
                         <option value={1}>Wajib Pilih (Required)</option>
@@ -289,8 +289,8 @@ const fetchData = async () => {
                 </div>
 
                 {/* DAFTAR PILIHAN (ITEMS) */}
-                <div className="bg-[#0a0a0c] rounded-2xl p-5 border border-gray-800">
-                  <h3 className="text-sm font-bold text-white mb-4 flex justify-between items-center">
+                <div className="bg-[#FAFAFA] dark:bg-[#09090B] rounded-2xl p-5 border border-zinc-200/80 dark:border-white/[0.08]">
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white mb-4 flex justify-between items-center">
                     Daftar Pilihan (Topping/Varian)
                   </h3>
                   
@@ -302,7 +302,7 @@ const fetchData = async () => {
                             type="text" required
                             placeholder="Nama pilihan (Misal: Oat Milk)"
                             value={opt.name} onChange={(e) => handleOptionChange(index, 'name', e.target.value)}
-                            className="w-full bg-[#151518] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#BB7A46]"
+                            className="w-full bg-white dark:bg-[#111114] border border-gray-700 rounded-lg px-3 py-2 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-[#BB7A46]"
                           />
                         </div>
                         <div className="w-1/3">
@@ -311,7 +311,7 @@ const fetchData = async () => {
                             <input 
                               type="number" min="0" required
                               value={opt.price} onChange={(e) => handleOptionChange(index, 'price', e.target.value)}
-                              className="w-full bg-[#151518] border border-gray-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#BB7A46]"
+                              className="w-full bg-white dark:bg-[#111114] border border-gray-700 rounded-lg pl-9 pr-3 py-2 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-[#BB7A46]"
                             />
                           </div>
                         </div>
@@ -324,7 +324,7 @@ const fetchData = async () => {
                     ))}
                   </div>
                   
-                  <button type="button" onClick={handleAddOption} className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#BB7A46] hover:text-white transition-colors">
+                  <button type="button" onClick={handleAddOption} className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#BB7A46] hover:text-zinc-900 dark:text-white transition-colors">
                     <Plus size={14} /> Tambah Baris Pilihan
                   </button>
                 </div>
@@ -332,12 +332,12 @@ const fetchData = async () => {
                 {/* HUBUNGKAN KE MENU */}
                 <div>
                   <h3 className="text-sm font-bold text-gray-400 mb-3">Terapkan Add-on ini ke Menu:</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-48 overflow-y-auto no-scrollbar bg-[#0a0a0c] p-4 rounded-xl border border-gray-800">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-48 overflow-y-auto no-scrollbar bg-[#FAFAFA] dark:bg-[#09090B] p-4 rounded-xl border border-zinc-200/80 dark:border-white/[0.08]">
                     {menuItems.length === 0 ? (
                       <p className="text-xs text-gray-500 col-span-full">Tidak ada menu tersedia. Buat menu terlebih dahulu.</p>
                     ) : (
                       menuItems.map(menu => (
-                        <label key={menu.id} className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer border transition-colors ${formData.linked_menus.includes(menu.id) ? 'bg-[#BB7A46]/10 border-[#BB7A46] text-[#BB7A46]' : 'bg-[#151518] border-gray-700 text-gray-400'}`}>
+                        <label key={menu.id} className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer border transition-colors ${formData.linked_menus.includes(menu.id) ? 'bg-[#BB7A46]/10 border-[#BB7A46] text-[#BB7A46]' : 'bg-white dark:bg-[#111114] border-gray-700 text-gray-400'}`}>
                           <input 
                             type="checkbox" 
                             className="sr-only"
@@ -357,8 +357,8 @@ const fetchData = async () => {
               </form>
             </div>
             
-            <div className="px-6 py-4 border-t border-gray-800 bg-[#1a1a1f] flex justify-end gap-3">
-              <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-bold text-gray-400 hover:text-white transition-colors">Batal</button>
+            <div className="px-6 py-4 border-t border-zinc-200/80 dark:border-white/[0.08] bg-[#1a1a1f] flex justify-end gap-3">
+              <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-bold text-gray-400 hover:text-zinc-900 dark:text-white transition-colors">Batal</button>
               <button 
                 type="submit" form="addonForm" disabled={isSubmitting}
                 style={{ backgroundColor: themeColor }}

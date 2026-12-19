@@ -1,95 +1,129 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function Login() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-  
-  // Alat untuk pindah URL setelah login sukses
-  const navigate = useNavigate() 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const navigate = useNavigate();
 
   const handleLogin = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
 
     try {
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      })
+        body: JSON.stringify({ email, password }),
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.status === 'success') {
-        // Simpan token ke brankas browser
-        localStorage.setItem('token', data.data.token)
-        
-        // Simpan data user (TERMASUK store_id) ke brankas browser
-        localStorage.setItem('user', JSON.stringify(data.data.user))
-        
-        // Sukses? Langsung lempar ke halaman dashboard!
-        navigate('/dashboard')
+        localStorage.setItem('token', data.data.token);
+        localStorage.setItem('user', JSON.stringify(data.data.user));
+        navigate('/dashboard');
       } else {
-        setError(data.message)
+        setError(data.message);
       }
-    } catch (err) {
-      setError('Gagal terhubung ke server.')
+    } catch {
+      setError('Gagal terhubung ke server.');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="bg-charcoal-light p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-800">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-pastel-primary">KedaiMenu</h1>
-          <p className="text-gray-400 mt-2">Dashboard Owner</p>
+    <div className="relative min-h-screen bg-[#09090B] text-zinc-100 flex items-center justify-center p-4 overflow-hidden">
+      {/* Subtle Linear/Vercel radial ambient glow */}
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[540px] h-[360px] rounded-full bg-amber-500/10 blur-[120px]" />
+
+      <div className="relative w-full max-w-[400px]">
+        <div className="bg-[#111114]/90 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-7 sm:p-8 shadow-2xl">
+          <div className="flex flex-col items-center text-center mb-7">
+            <img
+              src="/kedaimenu-logo.png"
+              alt="KedaiMenu"
+              className="h-10 w-auto object-contain mb-4"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
+              Masuk ke Kedai<span className="text-amber-400">Menu</span>
+            </h1>
+            <p className="text-xs text-zinc-400 mt-1.5">
+              Kelola menu digital, QR meja, & pesanan kedai Anda
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-5 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-xs flex items-center gap-2">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Email Akun
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-[#09090B] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400/70 focus:ring-2 focus:ring-amber-400/15 transition-all"
+                placeholder="owner@kedai.com"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-[#09090B] border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400/70 focus:ring-2 focus:ring-amber-400/15 transition-all"
+                  placeholder="••••••••"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                  aria-label="Toggle password"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-2 bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+            >
+              <span>{loading ? 'Memeriksa...' : 'Masuk Dashboard'}</span>
+              {!loading && <ArrowRight size={15} />}
+            </button>
+          </form>
         </div>
-        
-        {/* Area Notifikasi Error */}
-        {error && (
-          <div className="mb-6 p-3 bg-red-900/30 border border-red-800 rounded-lg text-red-400 text-sm text-center">
-            {error}
-          </div>
-        )}
-        
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
-            <input 
-              type="email" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-charcoal border border-gray-700 rounded-lg px-4 py-3 text-gray-100 focus:outline-none focus:border-pastel-primary transition-colors"
-              placeholder="owner@kedai.com"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
-            <input 
-              type="password" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-charcoal border border-gray-700 rounded-lg px-4 py-3 text-gray-100 focus:outline-none focus:border-pastel-primary transition-colors"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-          <button 
-            type="submit"
-            disabled={loading}
-            className="w-full bg-pastel-primary text-charcoal-dark font-bold py-3 px-4 rounded-lg hover:bg-opacity-90 transition-all disabled:opacity-50"
-          >
-            {loading ? 'Memeriksa...' : 'Masuk'}
-          </button>
-        </form>
+
+        <p className="text-center text-[11px] text-zinc-500 mt-5">
+          KedaiMenu Digital Storefront · Powered by BuildyWeb
+        </p>
       </div>
     </div>
-  )
+  );
 }
