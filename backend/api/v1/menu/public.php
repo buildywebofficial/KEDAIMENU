@@ -13,10 +13,10 @@ if (!$storeId && !$subdomain) {
 
 // 2. Ambil profil toko berdasarkan store_id atau subdomain
 if ($storeId) {
-    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, logo_url, status, order_online_enabled FROM stores WHERE id = :store_id");
+    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, logo_url, status, order_online_enabled FROM stores WHERE id = :store_id");
     $storeStmt->execute(['store_id' => $storeId]);
 } else {
-    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, logo_url, status, order_online_enabled FROM stores WHERE subdomain = :subdomain");
+    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, logo_url, status, order_online_enabled FROM stores WHERE subdomain = :subdomain");
     $storeStmt->execute(['subdomain' => $subdomain]);
 }
 $storeProfile = $storeStmt->fetch(PDO::FETCH_ASSOC);

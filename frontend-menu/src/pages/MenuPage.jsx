@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   QrCode,
 } from 'lucide-react';
+import { getThemeTemplate, getFontPreset } from '../config/themePresets';
 
 const formatRp = (val) =>
   `Rp ${Math.round(Number(val) || 0).toLocaleString('id-ID')}`;
@@ -25,11 +26,11 @@ const formatRp = (val) =>
 export default function MenuPage() {
   const { storeId } = useParams();
 
-  // Extract subdomain from hostname (e.g. lokabrew.kedaimenu.pro -> lokabrew)
+  // Extract subdomain from hostname (ignoring IPv4 addresses)
   const host = window.location.hostname;
   const parts = host.split('.');
-  let subdomain = null;
   const isIp = /^[0-9.]+$/.test(host);
+  let subdomain = null;
   if (!isIp && parts.length >= 3 && parts[0] !== 'www' && parts[0] !== 'menu') {
     subdomain = parts[0];
   }
@@ -38,6 +39,11 @@ export default function MenuPage() {
   const querySubdomain = urlParams.get('subdomain');
   const effectiveSubdomain = subdomain || querySubdomain;
   const tableFromQr = urlParams.get('table') || '';
+
+  // Optional live-preview query overrides (non-destructive)
+  const previewTemplate = urlParams.get('template');
+  const previewLayout = urlParams.get('layout');
+  const previewFont = urlParams.get('font');
 
   const [storeInfo, setStoreInfo] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -155,7 +161,19 @@ export default function MenuPage() {
   }, [allItems, categories, activeCat, search]);
 
   const onlineOrderEnabled = Number(storeInfo?.order_online_enabled ?? 0) === 1;
-  const themeColor = storeInfo?.theme_color || '#BB7A46';
+
+  // Resolve Theme Studio tokens
+  const tplId = previewTemplate || storeInfo?.theme_template || 'classic';
+  const tpl = getThemeTemplate(tplId);
+  const layoutMode = previewLayout || (previewTemplate ? tpl.defaultLayout : storeInfo?.menu_layout) || tpl.defaultLayout || 'grid';
+  const fontId = previewFont || (previewTemplate ? tpl.defaultFont : storeInfo?.font_preset) || tpl.defaultFont || 'modern';
+  const font = getFontPreset(fontId);
+  const themeColor = previewTemplate ? tpl.defaultColor : (storeInfo?.theme_color || tpl.defaultColor);
+  const btnTextColor = tpl.accentTextOnBtn || '#FFFFFF';
+
+  const customBgUrl = getFullImageUrl(storeInfo?.bg_image_url);
+  const bgOverlayOpacity =
+    storeInfo?.bg_overlay_opacity !== undefined ? Number(storeInfo.bg_overlay_opacity) : 55;
 
   const addToCart = (item, qty = 1) => {
     if (!onlineOrderEnabled || Number(item.is_available ?? 1) === 0) return;
@@ -187,7 +205,6 @@ export default function MenuPage() {
 
   const cartCount = useMemo(() => cart.reduce((s, i) => s + i.qty, 0), [cart]);
   const cartTotal = useMemo(() => cart.reduce((s, i) => s + i.price * i.qty, 0), [cart]);
-
   const getItemQtyInCart = (id) => cart.find((c) => c.id === id)?.qty || 0;
 
   const handleCheckout = async (e) => {
@@ -250,17 +267,11 @@ export default function MenuPage() {
     return (
       <div className="min-h-screen bg-[#09090B] text-zinc-100 flex items-center justify-center p-6">
         <div className="max-w-sm w-full bg-[#111114] border border-white/10 rounded-3xl p-8 text-center shadow-2xl space-y-4">
-          <img
-            src="/kedaimenu-logo.png"
-            alt="KedaiMenu"
-            className="h-10 w-auto mx-auto object-contain"
-          />
+          <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-10 w-auto mx-auto object-contain" />
           <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
             <QrCode size={24} />
           </div>
-          <h1 className="font-display text-xl font-extrabold text-white">
-            Selamat Datang di KedaiMenu
-          </h1>
+          <h1 className="font-display text-xl font-extrabold text-white">Selamat Datang di KedaiMenu</h1>
           <p className="text-xs text-zinc-400 leading-relaxed">
             Silakan <span className="text-amber-400 font-semibold">Scan QR Code</span> di meja Anda untuk membuka menu digital dan memesan langsung.
           </p>
@@ -279,22 +290,60 @@ export default function MenuPage() {
     );
   }
 
+  const cardSurfaceStyle = {
+    backgroundColor: customBgUrl ? tpl.cardGlassBg : tpl.cardBg,
+    border: tpl.cardBorder,
+    boxShadow: tpl.cardShadow,
+    borderRadius: tpl.cardRadius,
+    backdropFilter: customBgUrl ? 'blur(12px)' : undefined,
+  };
+
   return (
-    <div className="min-h-screen bg-[#F7F7F5] text-zinc-900 pb-28">
-      <div className="max-w-2xl mx-auto min-h-screen flex flex-col">
+    <div
+      className="min-h-screen relative pb-28 transition-colors"
+      style={{
+        backgroundColor: tpl.pageBg,
+        color: tpl.textPrimary,
+        fontFamily: font.body,
+      }}
+    >
+      {/* Fixed Custom Background Image + Contrast Overlay */}
+      {customBgUrl && (
+        <>
+          <div
+            className="fixed inset-0 z-0 bg-cover bg-center pointer-events-none"
+            style={{ backgroundImage: `url(${customBgUrl})` }}
+          />
+          <div
+            className="fixed inset-0 z-0 pointer-events-none"
+            style={{
+              backgroundColor: tpl.isDark ? '#000000' : '#09090B',
+              opacity: bgOverlayOpacity / 100,
+            }}
+          />
+        </>
+      )}
+
+      <div className="relative z-10 max-w-2xl mx-auto min-h-screen flex flex-col">
         {/* IMMERSIVE STORE HERO */}
         <header
-          className="relative px-5 pt-8 pb-7 text-white overflow-hidden sm:rounded-b-3xl shadow-sm"
+          className="relative px-5 pt-8 pb-7 overflow-hidden sm:rounded-b-3xl"
           style={{
-            background: `linear-gradient(145deg, ${themeColor} 0%, #141210 100%)`,
+            background: customBgUrl
+              ? 'rgba(10,10,12,0.45)'
+              : tpl.heroGradient(themeColor),
+            color: tpl.heroText,
+            borderBottom: tpl.id === 'neo_retro' ? '2px solid #1A1A1A' : undefined,
+            backdropFilter: customBgUrl ? 'blur(10px)' : undefined,
           }}
         >
           <div className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -left-8 -bottom-10 w-36 h-36 rounded-full bg-black/20 blur-xl" />
-
           <div className="relative z-10 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-white/95 p-1 shadow-lg overflow-hidden flex items-center justify-center shrink-0">
+              <div
+                className="w-14 h-14 rounded-2xl bg-white/95 p-1 shadow-lg overflow-hidden flex items-center justify-center shrink-0"
+                style={tpl.id === 'neo_retro' ? { border: '2px solid #1A1A1A' } : undefined}
+              >
                 {storeInfo?.logo_url ? (
                   <img
                     src={getFullImageUrl(storeInfo.logo_url)}
@@ -303,8 +352,8 @@ export default function MenuPage() {
                   />
                 ) : (
                   <span
-                    className="font-display font-extrabold text-xl"
-                    style={{ color: themeColor }}
+                    className="font-extrabold text-xl"
+                    style={{ color: themeColor, fontFamily: font.heading }}
                   >
                     {(storeInfo?.name || 'K').charAt(0).toUpperCase()}
                   </span>
@@ -329,13 +378,14 @@ export default function MenuPage() {
                     </span>
                   )}
                 </div>
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-tight truncate">
+                <h1
+                  className="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight truncate"
+                  style={{ fontFamily: font.heading }}
+                >
                   {storeInfo?.name || 'KedaiMenu'}
                 </h1>
                 {storeInfo?.slogan && (
-                  <p className="text-xs text-white/80 mt-0.5 line-clamp-1">
-                    {storeInfo.slogan}
-                  </p>
+                  <p className="text-xs opacity-85 mt-0.5 line-clamp-1">{storeInfo.slogan}</p>
                 )}
               </div>
             </div>
@@ -343,21 +393,41 @@ export default function MenuPage() {
         </header>
 
         {/* STICKY SEARCH & CATEGORY BAR */}
-        <div className="sticky top-0 z-20 bg-[#F7F7F5]/95 backdrop-blur-md border-b border-zinc-200/80 px-4 py-3 space-y-3">
+        <div
+          className="sticky top-0 z-20 backdrop-blur-md px-4 py-3 space-y-3"
+          style={{
+            backgroundColor: customBgUrl
+              ? tpl.isDark
+                ? 'rgba(9,9,11,0.72)'
+                : 'rgba(255,255,255,0.78)'
+              : tpl.stickyBg,
+            borderBottom: tpl.cardBorder,
+          }}
+        >
           <div className="relative">
-            <Search size={16} className="text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2"
+              style={{ color: tpl.textMuted }}
+            />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kopi, makanan, atau minuman..."
-              className="w-full bg-white border border-zinc-200/90 rounded-2xl pl-10 pr-9 py-2.5 text-sm text-zinc-800 placeholder-zinc-400 focus:outline-none focus:border-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+              className="w-full rounded-2xl pl-10 pr-9 py-2.5 text-sm focus:outline-none"
+              style={{
+                backgroundColor: tpl.inputBg,
+                color: tpl.textPrimary,
+                border: tpl.pillBorder,
+              }}
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+                className="absolute right-3 top-1/2 -translate-y-1/2"
+                style={{ color: tpl.textMuted }}
                 aria-label="Hapus pencarian"
               >
                 <X size={15} />
@@ -369,12 +439,12 @@ export default function MenuPage() {
             <button
               type="button"
               onClick={() => setActiveCat('All')}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
+              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all"
+              style={
                 activeCat === 'All'
-                  ? 'text-white shadow-sm'
-                  : 'bg-white text-zinc-600 border border-zinc-200/80 hover:bg-zinc-100'
-              }`}
-              style={activeCat === 'All' ? { backgroundColor: themeColor } : undefined}
+                  ? { backgroundColor: themeColor, color: btnTextColor, border: tpl.id === 'neo_retro' ? '2px solid #1A1A1A' : '1px solid transparent' }
+                  : { backgroundColor: tpl.pillBg, border: tpl.pillBorder, color: tpl.pillText }
+              }
             >
               <Utensils size={13} />
               <span>Semua</span>
@@ -389,12 +459,12 @@ export default function MenuPage() {
                   key={c.id}
                   type="button"
                   onClick={() => setActiveCat(c.name)}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all"
+                  style={
                     active
-                      ? 'text-white shadow-sm'
-                      : 'bg-white text-zinc-600 border border-zinc-200/80 hover:bg-zinc-100'
-                  }`}
-                  style={active ? { backgroundColor: themeColor } : undefined}
+                      ? { backgroundColor: themeColor, color: btnTextColor, border: tpl.id === 'neo_retro' ? '2px solid #1A1A1A' : '1px solid transparent' }
+                      : { backgroundColor: tpl.pillBg, border: tpl.pillBorder, color: tpl.pillText }
+                  }
                 >
                   <IconComp size={13} />
                   <span>{c.name}</span>
@@ -405,24 +475,111 @@ export default function MenuPage() {
           </div>
         </div>
 
-        {/* MENU GRID */}
+        {/* MENU SECTION */}
         <main className="flex-1 px-4 pt-5 pb-8">
           <div className="flex items-center justify-between mb-3.5">
-            <h2 className="font-display text-base font-extrabold text-zinc-900">
+            <h2
+              className="text-base sm:text-lg font-extrabold"
+              style={{
+                fontFamily: font.heading,
+                color: customBgUrl ? '#FFFFFF' : tpl.textPrimary,
+              }}
+            >
               {activeCat === 'All' ? 'Semua Menu' : activeCat}
             </h2>
-            <span className="text-xs font-medium text-zinc-500 tabular-nums">
+            <span
+              className="text-xs font-medium tabular-nums"
+              style={{ color: customBgUrl ? 'rgba(255,255,255,0.8)' : tpl.textMuted }}
+            >
               {displayItems.length} item
             </span>
           </div>
 
           {displayItems.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-zinc-200/80 p-10 text-center">
-              <Utensils size={28} className="mx-auto text-zinc-300 mb-2" />
-              <p className="text-sm font-semibold text-zinc-600">Menu tidak ditemukan</p>
-              <p className="text-xs text-zinc-400 mt-1">Coba kata kunci atau kategori lain.</p>
+            <div className="p-10 text-center" style={cardSurfaceStyle}>
+              <Utensils size={28} className="mx-auto opacity-40 mb-2" />
+              <p className="text-sm font-semibold">Menu tidak ditemukan</p>
+              <p className="text-xs opacity-60 mt-1">Coba kata kunci atau kategori lain.</p>
             </div>
-          ) : (
+          ) : layoutMode === 'list' ? (
+            /* LAYOUT: LIST EDITORIAL */
+            <div className="space-y-3">
+              {displayItems.map((item) => {
+                const soldOut = Number(item.is_available ?? 1) === 0;
+                const qtyInCart = getItemQtyInCart(item.id);
+                const imgUrl = getFullImageUrl(item.image_url);
+
+                return (
+                  <article
+                    key={item.id}
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setModalQty(1);
+                    }}
+                    className={`p-3 flex items-center gap-3.5 transition-all ${
+                      soldOut ? 'opacity-60' : 'cursor-pointer active:scale-[0.99]'
+                    }`}
+                    style={cardSurfaceStyle}
+                  >
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-black/10 shrink-0">
+                      {imgUrl ? (
+                        <img src={imgUrl} alt={item.name} className="w-full h-full object-cover" loading="lazy" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center opacity-30">
+                          <ImageIcon size={24} />
+                        </div>
+                      )}
+                      {soldOut && (
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-bold">
+                          Habis
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60 truncate">
+                        {item._categoryName}
+                      </p>
+                      <h3
+                        className="font-bold text-[15px] leading-snug line-clamp-1 mt-0.5"
+                        style={{ fontFamily: font.heading }}
+                      >
+                        {item.name}
+                      </h3>
+                      {item.description && (
+                        <p className="text-xs opacity-70 line-clamp-2 mt-0.5 leading-relaxed">
+                          {item.description}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between mt-2">
+                        <span
+                          className="font-extrabold text-sm tabular-nums"
+                          style={{ color: themeColor, fontFamily: font.heading }}
+                        >
+                          {formatRp(item.price)}
+                        </span>
+                        {onlineOrderEnabled && !soldOut && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              addToCart(item, 1);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-transform"
+                            style={{ backgroundColor: themeColor, color: btnTextColor }}
+                          >
+                            <Plus size={14} strokeWidth={2.5} />
+                            {qtyInCart > 0 ? <span>({qtyInCart})</span> : <span>Tambah</span>}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : layoutMode === 'photo_focus' ? (
+            /* LAYOUT: PHOTO FOCUS (High-End Moody Food Photography) */
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               {displayItems.map((item) => {
                 const soldOut = Number(item.is_available ?? 1) === 0;
@@ -436,13 +593,97 @@ export default function MenuPage() {
                       setSelectedItem(item);
                       setModalQty(1);
                     }}
-                    className={`group bg-white rounded-2xl border border-zinc-200/70 overflow-hidden flex flex-col shadow-[0_2px_10px_rgba(0,0,0,0.025)] transition-all ${
-                      soldOut
-                        ? 'opacity-65'
-                        : 'cursor-pointer hover:shadow-md active:scale-[0.99]'
+                    className={`group relative aspect-[3/4] overflow-hidden flex flex-col justify-end transition-all ${
+                      soldOut ? 'opacity-65' : 'cursor-pointer active:scale-[0.99]'
                     }`}
+                    style={cardSurfaceStyle}
                   >
-                    <div className="relative aspect-[4/3] bg-zinc-100 overflow-hidden">
+                    {imgUrl ? (
+                      <img
+                        src={imgUrl}
+                        alt={item.name}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center text-zinc-600">
+                        <ImageIcon size={36} />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
+
+                    {soldOut && (
+                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">
+                        Habis
+                      </span>
+                    )}
+                    {qtyInCart > 0 && !soldOut && (
+                      <span
+                        className="absolute top-2.5 right-2.5 min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shadow"
+                        style={{ backgroundColor: themeColor, color: btnTextColor }}
+                      >
+                        {qtyInCart}
+                      </span>
+                    )}
+
+                    <div className="relative z-10 p-3 text-white">
+                      <p className="text-[10px] uppercase tracking-wider text-white/70 truncate">
+                        {item._categoryName}
+                      </p>
+                      <h3
+                        className="font-bold text-sm leading-snug line-clamp-2 mt-0.5"
+                        style={{ fontFamily: font.heading }}
+                      >
+                        {item.name}
+                      </h3>
+                      <div className="flex items-center justify-between mt-2">
+                        <span
+                          className="font-extrabold text-sm tabular-nums"
+                          style={{ color: themeColor, fontFamily: font.heading }}
+                        >
+                          {formatRp(item.price)}
+                        </span>
+                        {onlineOrderEnabled && !soldOut && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              addToCart(item, 1);
+                            }}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center shadow active:scale-95"
+                            style={{ backgroundColor: themeColor, color: btnTextColor }}
+                            aria-label={`Tambah ${item.name}`}
+                          >
+                            <Plus size={15} strokeWidth={2.5} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            /* LAYOUT: GRID 2 KOLOM (DEFAULT) */
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              {displayItems.map((item) => {
+                const soldOut = Number(item.is_available ?? 1) === 0;
+                const qtyInCart = getItemQtyInCart(item.id);
+                const imgUrl = getFullImageUrl(item.image_url);
+
+                return (
+                  <article
+                    key={item.id}
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setModalQty(1);
+                    }}
+                    className={`group overflow-hidden flex flex-col transition-all ${
+                      soldOut ? 'opacity-65' : 'cursor-pointer active:scale-[0.99]'
+                    }`}
+                    style={cardSurfaceStyle}
+                  >
+                    <div className="relative aspect-[4/3] bg-black/5 overflow-hidden">
                       {imgUrl ? (
                         <img
                           src={imgUrl}
@@ -451,7 +692,7 @@ export default function MenuPage() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-zinc-300">
+                        <div className="w-full h-full flex items-center justify-center opacity-30">
                           <ImageIcon size={32} strokeWidth={1.4} />
                         </div>
                       )}
@@ -464,8 +705,8 @@ export default function MenuPage() {
 
                       {qtyInCart > 0 && !soldOut && (
                         <span
-                          className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shadow"
-                          style={{ backgroundColor: themeColor }}
+                          className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shadow"
+                          style={{ backgroundColor: themeColor, color: btnTextColor }}
                         >
                           {qtyInCart}
                         </span>
@@ -474,14 +715,17 @@ export default function MenuPage() {
 
                     <div className="p-3 flex flex-col flex-1 justify-between gap-2">
                       <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 truncate">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60 truncate">
                           {item._categoryName}
                         </p>
-                        <h3 className="font-display font-bold text-[13.5px] text-zinc-900 leading-snug line-clamp-2 mt-0.5">
+                        <h3
+                          className="font-bold text-[13.5px] leading-snug line-clamp-2 mt-0.5"
+                          style={{ fontFamily: font.heading }}
+                        >
                           {item.name}
                         </h3>
                         {item.description && (
-                          <p className="text-[11px] text-zinc-500 line-clamp-2 mt-1 leading-relaxed">
+                          <p className="text-[11px] opacity-70 line-clamp-2 mt-1 leading-relaxed">
                             {item.description}
                           </p>
                         )}
@@ -489,8 +733,8 @@ export default function MenuPage() {
 
                       <div className="flex items-center justify-between pt-1.5">
                         <span
-                          className="font-display font-extrabold text-[13.5px] tabular-nums"
-                          style={{ color: themeColor }}
+                          className="font-extrabold text-[13.5px] tabular-nums"
+                          style={{ color: themeColor, fontFamily: font.heading }}
                         >
                           {formatRp(item.price)}
                         </span>
@@ -502,8 +746,12 @@ export default function MenuPage() {
                               e.stopPropagation();
                               addToCart(item, 1);
                             }}
-                            className="w-8 h-8 rounded-xl text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform"
-                            style={{ backgroundColor: themeColor }}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center shadow-sm active:scale-95 transition-transform"
+                            style={{
+                              backgroundColor: themeColor,
+                              color: btnTextColor,
+                              border: tpl.id === 'neo_retro' ? '2px solid #1A1A1A' : undefined,
+                            }}
                             aria-label={`Tambah ${item.name}`}
                           >
                             <Plus size={16} strokeWidth={2.5} />
@@ -519,19 +767,17 @@ export default function MenuPage() {
         </main>
 
         {/* CLEAN BRAND FOOTER */}
-        <footer className="px-4 py-6 text-center border-t border-zinc-200/70">
+        <footer className="px-4 py-6 text-center" style={{ borderTop: tpl.cardBorder }}>
           <a
             href="https://kedaimenu.pro"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 opacity-75 hover:opacity-100 transition-opacity"
           >
-            <span className="text-[11px] text-zinc-400 font-medium">Powered by</span>
-            <img
-              src="/kedaimenu-logo.png"
-              alt="KedaiMenu"
-              className="h-5 w-auto object-contain"
-            />
+            <span className="text-[11px] font-medium" style={{ color: customBgUrl ? '#E4E4E7' : tpl.textMuted }}>
+              Powered by
+            </span>
+            <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-5 w-auto object-contain" />
           </a>
         </footer>
       </div>
@@ -542,16 +788,22 @@ export default function MenuPage() {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="max-w-lg mx-auto w-full text-white rounded-2xl px-4 py-3.5 shadow-xl flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
-            style={{ backgroundColor: themeColor }}
+            className="max-w-lg mx-auto w-full rounded-2xl px-4 py-3.5 shadow-xl flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+            style={{
+              backgroundColor: themeColor,
+              color: btnTextColor,
+              border: tpl.id === 'neo_retro' ? '2px solid #1A1A1A' : undefined,
+            }}
           >
             <div className="flex items-center gap-2.5">
-              <span className="bg-white/20 px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums">
+              <span className="bg-black/15 px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums">
                 {cartCount} item
               </span>
-              <span className="font-display font-bold text-sm">Lihat Keranjang</span>
+              <span className="font-bold text-sm" style={{ fontFamily: font.heading }}>
+                Lihat Keranjang
+              </span>
             </div>
-            <div className="flex items-center gap-2 font-display font-extrabold text-sm tabular-nums">
+            <div className="flex items-center gap-2 font-extrabold text-sm tabular-nums" style={{ fontFamily: font.heading }}>
               <span>{formatRp(cartTotal)}</span>
               <ShoppingBag size={16} />
             </div>
@@ -567,7 +819,7 @@ export default function MenuPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[88vh] flex flex-col animate-sheet"
+            className="bg-white text-zinc-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[88vh] flex flex-col animate-sheet"
           >
             <div className="relative h-56 bg-zinc-100 shrink-0">
               {selectedItem.image_url ? (
@@ -593,7 +845,7 @@ export default function MenuPage() {
             <div className="p-5 overflow-y-auto flex-1 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-xl font-extrabold text-zinc-900 leading-snug">
+                  <h2 className="text-xl font-extrabold text-zinc-900 leading-snug" style={{ fontFamily: font.heading }}>
                     {selectedItem.name}
                   </h2>
                   {Number(selectedItem.is_available ?? 1) === 0 && (
@@ -602,10 +854,7 @@ export default function MenuPage() {
                     </span>
                   )}
                 </div>
-                <span
-                  className="font-display text-lg font-extrabold shrink-0 tabular-nums"
-                  style={{ color: themeColor }}
-                >
+                <span className="text-lg font-extrabold shrink-0 tabular-nums" style={{ color: themeColor }}>
                   {formatRp(selectedItem.price)}
                 </span>
               </div>
@@ -621,10 +870,7 @@ export default function MenuPage() {
                     <span>Pilihan Add-on</span>
                   </div>
                   {selectedItem.addon_groups.map((group) => (
-                    <div
-                      key={group.id}
-                      className="bg-zinc-50 rounded-2xl p-3.5 border border-zinc-100 space-y-2"
-                    >
+                    <div key={group.id} className="bg-zinc-50 rounded-2xl p-3.5 border border-zinc-100 space-y-2">
                       <div className="flex items-center justify-between">
                         <h4 className="font-bold text-xs text-zinc-900">{group.name}</h4>
                         <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-200/70 px-2 py-0.5 rounded-full">
@@ -672,8 +918,8 @@ export default function MenuPage() {
                     addToCart(selectedItem, modalQty);
                     setSelectedItem(null);
                   }}
-                  className="flex-1 py-3 rounded-xl text-white font-display font-bold text-sm shadow-sm"
-                  style={{ backgroundColor: themeColor }}
+                  className="flex-1 py-3 rounded-xl font-bold text-sm shadow-sm"
+                  style={{ backgroundColor: themeColor, color: btnTextColor }}
                 >
                   Tambah · {formatRp(Number(selectedItem.price) * modalQty)}
                 </button>
@@ -692,10 +938,10 @@ export default function MenuPage() {
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCheckout}
-            className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-sheet"
+            className="bg-white text-zinc-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-sheet"
           >
             <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
-              <h3 className="font-display font-extrabold text-base text-zinc-900">
+              <h3 className="font-extrabold text-base text-zinc-900" style={{ fontFamily: font.heading }}>
                 Keranjang Pesanan
               </h3>
               <button
@@ -710,10 +956,7 @@ export default function MenuPage() {
             <div className="p-5 overflow-y-auto flex-1 space-y-5">
               <div className="space-y-3">
                 {cart.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-100"
-                  >
+                  <div key={item.id} className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-100">
                     <div className="min-w-0">
                       <p className="font-bold text-sm text-zinc-900 truncate">{item.name}</p>
                       <p className="text-xs font-bold tabular-nums mt-0.5" style={{ color: themeColor }}>
@@ -743,9 +986,7 @@ export default function MenuPage() {
 
               <div className="space-y-3 bg-zinc-50 p-4 rounded-2xl border border-zinc-100">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                    Nama Pemesan *
-                  </label>
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Nama Pemesan *</label>
                   <input
                     type="text"
                     required
@@ -756,9 +997,7 @@ export default function MenuPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                    No. WhatsApp (Opsional)
-                  </label>
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1">No. WhatsApp (Opsional)</label>
                   <input
                     type="tel"
                     value={customerPhone}
@@ -768,21 +1007,19 @@ export default function MenuPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                    Metode Pembayaran
-                  </label>
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Metode Pembayaran</label>
                   <div className="grid grid-cols-2 gap-2">
                     {['COD', 'QRIS'].map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => setPaymentMethod(m)}
-                        className={`py-2 rounded-xl text-xs font-bold border transition ${
+                        className="py-2 rounded-xl text-xs font-bold border transition"
+                        style={
                           paymentMethod === m
-                            ? 'text-white border-transparent'
-                            : 'bg-white text-zinc-600 border-zinc-200'
-                        }`}
-                        style={paymentMethod === m ? { backgroundColor: themeColor } : undefined}
+                            ? { backgroundColor: themeColor, color: btnTextColor, borderColor: 'transparent' }
+                            : { backgroundColor: '#FFFFFF', color: '#52525B', borderColor: '#E4E4E7' }
+                        }
                       >
                         {m === 'COD' ? 'Bayar di Kasir' : 'QRIS'}
                       </button>
@@ -790,9 +1027,7 @@ export default function MenuPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                    Catatan (Opsional)
-                  </label>
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Catatan (Opsional)</label>
                   <input
                     type="text"
                     value={orderNotes}
@@ -809,7 +1044,7 @@ export default function MenuPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between font-display font-extrabold text-base pt-2 border-t border-zinc-200">
+              <div className="flex items-center justify-between font-extrabold text-base pt-2 border-t border-zinc-200">
                 <span>Total</span>
                 <span className="tabular-nums" style={{ color: themeColor }}>
                   {formatRp(cartTotal)}
@@ -821,8 +1056,8 @@ export default function MenuPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 rounded-xl text-white font-display font-bold text-sm shadow-md disabled:opacity-60"
-                style={{ backgroundColor: themeColor }}
+                className="w-full py-3.5 rounded-xl font-bold text-sm shadow-md disabled:opacity-60"
+                style={{ backgroundColor: themeColor, color: btnTextColor }}
               >
                 {submitting ? 'Mengirim Pesanan...' : `Kirim Pesanan · ${formatRp(cartTotal)}`}
               </button>
@@ -834,12 +1069,12 @@ export default function MenuPage() {
       {/* ORDER SUCCESS MODAL */}
       {orderSuccess && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4 animate-sheet">
+          <div className="bg-white text-zinc-900 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4 animate-sheet">
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 size={30} />
             </div>
             <div>
-              <h3 className="font-display text-xl font-extrabold text-zinc-900">
+              <h3 className="text-xl font-extrabold text-zinc-900" style={{ fontFamily: font.heading }}>
                 Pesanan Terkirim!
               </h3>
               <p className="text-xs text-zinc-500 mt-1">
@@ -863,7 +1098,7 @@ export default function MenuPage() {
             <button
               type="button"
               onClick={() => setOrderSuccess(null)}
-              className="w-full py-3 rounded-xl bg-zinc-900 text-white font-display font-bold text-sm"
+              className="w-full py-3 rounded-xl bg-zinc-900 text-white font-bold text-sm"
             >
               Kembali ke Menu
             </button>

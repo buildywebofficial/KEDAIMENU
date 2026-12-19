@@ -1,7 +1,6 @@
 <?php
 // File: /backend/api/v1/store/update.php
 
-// 1. Validasi Keamanan (CORS diurus oleh index.php)
 $user = AuthMiddleware::check();
 
 if ($user['role'] !== 'owner') {
@@ -9,52 +8,67 @@ if ($user['role'] !== 'owner') {
 }
 
 $db = Database::getInstance();
-
-// 2. Ambil data JSON yang dikirim dari frontend
 $data = json_decode(file_get_contents("php://input"));
 
 if (!isset($data->store_id) || empty($data->store_id)) {
     Response::json(400, 'error', 'ID Toko (store_id) wajib disertakan.');
 }
 
-// 3. Bersihkan data (Hanya mengambil kolom yang benar-benar ada di tabel stores)
 $store_id = (int)$data->store_id;
 $name = isset($data->name) ? htmlspecialchars(strip_tags($data->name)) : null;
 $slogan = isset($data->slogan) ? htmlspecialchars(strip_tags($data->slogan)) : null;
 $theme_color = isset($data->theme_color) ? htmlspecialchars(strip_tags($data->theme_color)) : null;
 $order_online_enabled = isset($data->order_online_enabled) ? (int)$data->order_online_enabled : 0;
 
+$allowedTemplates = ['classic', 'neo_retro', 'y2k_street', 'modern_groovy', 'dark_editorial', 'japanese_fusion', 'moody_photo'];
+$allowedLayouts = ['grid', 'list', 'photo_focus'];
+$allowedFonts = ['modern', 'retro', 'y2k', 'groovy', 'editorial', 'japanese', 'luxury'];
+
+$theme_template = isset($data->theme_template) && in_array($data->theme_template, $allowedTemplates, true)
+    ? $data->theme_template
+    : null;
+$menu_layout = isset($data->menu_layout) && in_array($data->menu_layout, $allowedLayouts, true)
+    ? $data->menu_layout
+    : null;
+$font_preset = isset($data->font_preset) && in_array($data->font_preset, $allowedFonts, true)
+    ? $data->font_preset
+    : null;
+$bg_overlay_opacity = isset($data->bg_overlay_opacity)
+    ? max(0, min(90, (int)$data->bg_overlay_opacity))
+    : null;
+
 try {
-    // 4. Verifikasi kepemilikan toko
     $stmtCheck = $db->prepare("SELECT id FROM stores WHERE id = :id AND owner_id = :owner_id");
     $stmtCheck->execute(['id' => $store_id, 'owner_id' => $user['id']]);
     if (!$stmtCheck->fetch()) {
         Response::json(403, 'error', 'Toko tidak valid atau Anda tidak memiliki akses ke toko ini.');
     }
 
-    // 5. Query update (Persis mengikuti skema tabelmu)
-    $query = "UPDATE stores SET 
-                name = COALESCE(:name, name), 
+    $query = "UPDATE stores SET
+                name = COALESCE(:name, name),
                 slogan = COALESCE(:slogan, slogan),
                 theme_color = COALESCE(:theme_color, theme_color),
+                theme_template = COALESCE(:theme_template, theme_template),
+                menu_layout = COALESCE(:menu_layout, menu_layout),
+                font_preset = COALESCE(:font_preset, font_preset),
+                bg_overlay_opacity = COALESCE(:bg_overlay_opacity, bg_overlay_opacity),
                 order_online_enabled = :order_online_enabled
               WHERE id = :store_id";
-    
-    $stmt = $db->prepare($query);
 
-    // 6. Eksekusi query
+    $stmt = $db->prepare($query);
     $stmt->execute([
-        ':name' => $name,
-        ':slogan' => $slogan,
-        ':theme_color' => $theme_color,
-        ':order_online_enabled' => $order_online_enabled,
-        ':store_id' => $store_id
+        'name' => $name,
+        'slogan' => $slogan,
+        'theme_color' => $theme_color,
+        'theme_template' => $theme_template,
+        'menu_layout' => $menu_layout,
+        'font_preset' => $font_preset,
+        'bg_overlay_opacity' => $bg_overlay_opacity,
+        'order_online_enabled' => $order_online_enabled,
+        'store_id' => $store_id,
     ]);
 
-    // 7. Kembalikan respons sukses
     Response::json(200, 'success', 'Pengaturan toko berhasil diperbarui.');
-
-} catch(PDOException $e) {
-    Response::json(500, 'error', 'Database error: ' . $e->getMessage());
+} catch (Exception $e) {
+    Response::json(500, 'error', 'Gagal memperbarui pengaturan toko: ' . $e->getMessage());
 }
-?>

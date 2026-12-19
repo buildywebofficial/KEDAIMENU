@@ -8,7 +8,7 @@ if ($user['role'] !== 'owner') {
     Response::json(403, 'error', 'Akses ditolak.');
 }
 
-$stmt = $db->prepare("SELECT name, subdomain, logo_url, sync_mode, buildypos_tenant_id, buildypos_tenant_domain, last_synced_at FROM stores WHERE owner_id = :owner_id");
+$stmt = $db->prepare("SELECT name, slogan, subdomain, logo_url, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, order_online_enabled, sync_mode, buildypos_tenant_id, buildypos_tenant_domain, last_synced_at FROM stores WHERE owner_id = :owner_id");
 $stmt->execute(['owner_id' => $user['id']]);
 $store = $stmt->fetch();
 
@@ -34,6 +34,14 @@ if (!empty($store['logo_url'])) {
 
 Response::json(200, 'success', 'Berhasil', [
     'store_name' => $store['name'],
+    'slogan' => $store['slogan'] ?? '',
+    'theme_color' => $store['theme_color'] ?? '#BB7A46',
+    'theme_template' => $store['theme_template'] ?? 'classic',
+    'menu_layout' => $store['menu_layout'] ?? 'grid',
+    'font_preset' => $store['font_preset'] ?? 'modern',
+    'bg_image_url' => $store['bg_image_url'] ?? null,
+    'bg_overlay_opacity' => isset($store['bg_overlay_opacity']) ? (int)$store['bg_overlay_opacity'] : 55,
+    'order_online_enabled' => isset($store['order_online_enabled']) ? (int)$store['order_online_enabled'] : 1,
     'store_url' => $storeUrl,
     'logo_url' => $store['logo_url'],
     'logo_base64' => $logoBase64,

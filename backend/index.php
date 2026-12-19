@@ -66,6 +66,14 @@ $router->add('PUT', '/api/v1/store/update', function() {
     require_once __DIR__ . '/api/v1/store/update.php';
 });
 
+$router->add('POST', '/api/v1/store/upload-background', function() {
+    require_once __DIR__ . '/api/v1/store/upload-background.php';
+});
+
+$router->add('DELETE', '/api/v1/store/upload-background', function() {
+    require_once __DIR__ . '/api/v1/store/upload-background.php';
+});
+
 $router->add('POST', '/api/v1/store/upload-logo', function() {
     require_once __DIR__ . '/api/v1/store/upload-logo.php';
 });
