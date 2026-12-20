@@ -13,16 +13,20 @@ if (!$storeId && !$subdomain) {
 
 // 2. Ambil profil toko berdasarkan store_id atau subdomain
 if ($storeId) {
-    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, logo_url, status, order_online_enabled FROM stores WHERE id = :store_id");
+    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, logo_url, status, sync_mode, order_online_enabled FROM stores WHERE id = :store_id");
     $storeStmt->execute(['store_id' => $storeId]);
 } else {
-    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, logo_url, status, order_online_enabled FROM stores WHERE subdomain = :subdomain");
+    $storeStmt = $db->prepare("SELECT id, name, slogan, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, logo_url, status, sync_mode, order_online_enabled FROM stores WHERE subdomain = :subdomain");
     $storeStmt->execute(['subdomain' => $subdomain]);
 }
 $storeProfile = $storeStmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$storeProfile) {
     Response::json(404, 'error', 'Toko tidak ditemukan atau sudah tutup.');
+}
+
+if (($storeProfile['status'] ?? 'active') === 'suspended' && ($storeProfile['sync_mode'] ?? 'standalone') === 'standalone') {
+    Response::json(403, 'error', 'Menu kedai ini sedang dinonaktifkan sementara karena masa aktif telah berakhir.');
 }
 
 // Gunakan storeId dari hasil query agar query di bawahnya tetap berjalan normal

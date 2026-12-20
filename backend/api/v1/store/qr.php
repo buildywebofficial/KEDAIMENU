@@ -8,7 +8,7 @@ if ($user['role'] !== 'owner') {
     Response::json(403, 'error', 'Akses ditolak.');
 }
 
-$stmt = $db->prepare("SELECT name, slogan, subdomain, logo_url, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, order_online_enabled, sync_mode, buildypos_tenant_id, buildypos_tenant_domain, last_synced_at FROM stores WHERE owner_id = :owner_id OR id = :store_id");
+$stmt = $db->prepare("SELECT id, name, slogan, subdomain, logo_url, theme_color, theme_template, menu_layout, font_preset, bg_image_url, bg_overlay_opacity, order_online_enabled, sync_mode, buildypos_tenant_id, buildypos_tenant_domain, last_synced_at FROM stores WHERE owner_id = :owner_id OR id = :store_id");
 $stmt->execute(['owner_id' => $user['id'], 'store_id' => $user['store_id'] ?? 0]);
 $store = $stmt->fetch();
 
@@ -32,6 +32,13 @@ if (!empty($store['logo_url'])) {
     }
 }
 
+$subStmt = $db->prepare("SELECT plan, status, end_date, grace_ends_at FROM subscriptions WHERE store_id = :sid ORDER BY id DESC LIMIT 1");
+$subStmt->execute(['sid' => $store['id']]);
+$subInfo = $subStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+if ($subInfo) {
+    $subInfo['days_left'] = (int)ceil((strtotime($subInfo['end_date']) - time()) / 86400);
+}
+
 Response::json(200, 'success', 'Berhasil', [
     'store_name' => $store['name'],
     'slogan' => $store['slogan'] ?? '',
@@ -48,6 +55,7 @@ Response::json(200, 'success', 'Berhasil', [
     'sync_mode' => $store['sync_mode'] ?? 'standalone',
     'buildypos_tenant_id' => $store['buildypos_tenant_id'] ?? null,
     'buildypos_tenant_domain' => $store['buildypos_tenant_domain'] ?? null,
-    'last_synced_at' => $store['last_synced_at'] ?? null
+    'last_synced_at' => $store['last_synced_at'] ?? null,
+    'subscription' => $subInfo
 ]);
 ?>

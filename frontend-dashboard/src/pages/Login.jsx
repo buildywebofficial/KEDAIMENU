@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function Login() {
@@ -28,7 +28,7 @@ export default function Login() {
       if (data.status === 'success') {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(data.data.user));
-        navigate('/dashboard');
+        navigate(data.data.user?.role === 'superadmin' ? '/admin/payments' : '/dashboard');
       } else {
         setError(data.message);
       }
@@ -118,6 +118,12 @@ export default function Login() {
               {!loading && <ArrowRight size={15} />}
             </button>
           </form>
+          <p className="text-center text-xs text-zinc-400 mt-5">
+            Belum punya kedai?{' '}
+            <Link to="/register" className="text-amber-400 font-semibold hover:underline">
+              Daftar Trial 30 Hari Gratis
+            </Link>
+          </p>
         </div>
 
         <p className="text-center text-[11px] text-zinc-500 mt-5">

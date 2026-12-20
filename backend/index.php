@@ -140,6 +140,23 @@ $router->add('GET', '/api/v1/addons', function() {
     require_once __DIR__ . '/api/v1/addons/list.php'; 
 });
 
+// --- ENDPOINT BILLING & SUPERADMIN APPROVAL ---
+$router->add('GET', '/api/v1/billing/status', function() {
+    require_once __DIR__ . '/api/v1/billing/status.php';
+});
+
+$router->add('POST', '/api/v1/billing/submit-proof', function() {
+    require_once __DIR__ . '/api/v1/billing/submit-proof.php';
+});
+
+$router->add('GET', '/api/v1/admin/payments', function() {
+    require_once __DIR__ . '/api/v1/admin/payments.php';
+});
+
+$router->add('POST', '/api/v1/admin/payments', function() {
+    require_once __DIR__ . '/api/v1/admin/payments.php';
+});
+
 // --- ENDPOINT SYNC BUILDYPOS ---
 $router->add('POST', '/api/v1/sync/link-buildypos', function() {
     require_once __DIR__ . '/api/v1/sync/link-buildypos.php';

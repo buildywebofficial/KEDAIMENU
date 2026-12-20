@@ -9,6 +9,8 @@ import {
   Sun,
   Moon,
   X,
+  CreditCard,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function Sidebar({ isOpen, onClose, theme, onToggleTheme }) {
@@ -17,10 +19,12 @@ export default function Sidebar({ isOpen, onClose, theme, onToggleTheme }) {
 
   let userName = 'Owner';
   let userEmail = '';
+  let userRole = 'owner';
   try {
     const u = JSON.parse(localStorage.getItem('user') || '{}');
     if (u?.name) userName = u.name;
     if (u?.email) userEmail = u.email;
+    if (u?.role) userRole = u.role;
   } catch {
     // ignore
   }
@@ -31,6 +35,8 @@ export default function Sidebar({ isOpen, onClose, theme, onToggleTheme }) {
     { name: 'Live Orders', path: '/orders', icon: Bell },
     { name: 'Riwayat Pesanan', path: '/history', icon: History },
     { name: 'Pengaturan Toko', path: '/settings', icon: Settings },
+    { name: 'Langganan & Billing', path: '/billing', icon: CreditCard },
+    ...(userRole === 'superadmin' ? [{ name: 'Approval Pembayaran', path: '/admin/payments', icon: ShieldCheck }] : []),
   ];
 
   const handleLogout = () => {
