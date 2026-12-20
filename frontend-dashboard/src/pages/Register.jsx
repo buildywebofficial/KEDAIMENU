@@ -12,6 +12,7 @@ export default function Register() {
     subdomain: '',
   });
   const [loading, setLoading] = useState(false);
+  const [subdomainTouched, setSubdomainTouched] = useState(false);
   const [error, setError] = useState('');
 
   const handleChange = (e) => {

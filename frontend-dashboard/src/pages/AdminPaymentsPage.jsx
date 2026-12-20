@@ -1,149 +1,210 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, CheckCircle2, XCircle, Clock, ExternalLink, RefreshCw } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, XCircle, Clock, ExternalLink, RefreshCw, Store } from 'lucide-react';
 
-const formatRp = (val) => `Rp ${Math.round(Number(val) || 0).toLocaleString('id-ID')}`;
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://api.kedaimenu.pro/api/v1').replace(/\/$/, '');
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+
+const FILTER_TABS = [
+  { key: 'all', label: 'Semua' },
+  { key: 'pending', label: 'Menunggu' },
+  { key: 'approved', label: 'Disetujui' },
+  { key: 'rejected', label: 'Ditolak' },
+];
 
 export default function AdminPaymentsPage() {
-  const navigate = useNavigate();
-  const [submissions, setSubmissions] = useState([]);
-  const [stores, setStores] = useState([]);
+  const [data, setData] = useState({ submissions: [], stores: [] });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
-  const fetchAll = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      navigate('/');
-      return;
-    }
-    setLoading(true);
+  const token = localStorage.getItem('token') || '';
+
+  const fetchPayments = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/payments`, {
+      setLoading(true);
+      setError('');
+      const res = await fetch(`${API_BASE_URL}/admin/payments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
-      if (json.status === 'success') {
-        setSubmissions(json.data.submissions || []);
-        setStores(json.data.stores || []);
-      }
+      if (!res.ok) throw new Error(json.message || 'Gagal memuat data pembayaran.');
+      setData(json.data || { submissions: [], stores: [] });
+    } catch (err) {
+      setError(err.message || 'Gagal memuat data pembayaran.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchAll();
+    fetchPayments();
   }, []);
 
   const handleAction = async (submissionId, action) => {
-    let rejectReason = '';
+    let adminNotes = '';
     if (action === 'reject') {
-      rejectReason = window.prompt('Alasan penolakan:', 'Nominal tidak sesuai / bukti buram');
-      if (rejectReason === null) return;
+      adminNotes = window.prompt('Alasan penolakan (opsional):', 'Bukti transfer tidak terbaca / nominal belum sesuai');
+      if (adminNotes === null) return;
+    } else {
+      if (!window.confirm('Approve pembayaran ini dan aktifkan toko?')) return;
     }
+
     setBusyId(submissionId);
-    const token = localStorage.getItem('token');
+    setNotice('');
+    setError('');
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/payments`, {
+      const res = await fetch(`${API_BASE_URL}/admin/payments`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ submission_id: submissionId, action, reject_reason: rejectReason }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          submission_id: submissionId,
+          action,
+          admin_notes: adminNotes,
+        }),
       });
       const json = await res.json();
-      alert(json.message);
-      fetchAll();
+      if (!res.ok) throw new Error(json.message || 'Gagal memproses pembayaran.');
+      setNotice(json.message || 'Status pembayaran diperbarui.');
+      await fetchPayments();
+    } catch (err) {
+      setError(err.message || 'Gagal memproses pembayaran.');
     } finally {
       setBusyId(null);
     }
   };
 
+  const submissions = data.submissions || [];
+  const counts = {
+    all: submissions.length,
+    pending: submissions.filter((s) => s.status === 'pending').length,
+    approved: submissions.filter((s) => s.status === 'approved').length,
+    rejected: submissions.filter((s) => s.status === 'rejected').length,
+  };
+  const filteredSubmissions = statusFilter === 'all'
+    ? submissions
+    : submissions.filter((s) => s.status === statusFilter);
+
+  const badgeClass = (status) => {
+    if (status === 'active' || status === 'approved') return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+    if (status === 'trial') return 'bg-blue-500/15 text-blue-600 dark:text-blue-400';
+    if (status === 'grace' || status === 'pending') return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
+    return 'bg-red-500/15 text-red-600 dark:text-red-400';
+  };
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <div className="pb-6 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-4">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-12">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 mb-1">
-            <ShieldCheck size={12} /> Superadmin Panel
-          </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white">
-            Approval Pembayaran &amp; Lifecycle Kedai
-          </h1>
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-500 uppercase tracking-wider mb-1">
+            <ShieldCheck className="w-4 h-4" /> Superadmin Panel
+          </div>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Approval Pembayaran &amp; Lifecycle Kedai</h1>
         </div>
         <button
-          type="button"
-          onClick={fetchAll}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 dark:hover:bg-white/[0.05]"
+          onClick={fetchPayments}
+          className="inline-flex items-center justify-center gap-2 px-4 min-h-[40px] rounded-xl bg-white dark:bg-[#111113] border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.06] transition self-start sm:self-auto"
         >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
 
-      {/* Pending & Historical Payments */}
-      <div className="bg-white dark:bg-[#111114] rounded-2xl border border-zinc-200/80 dark:border-white/[0.08] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-zinc-200/70 dark:border-white/[0.06]">
-          <h2 className="font-display font-bold text-sm text-zinc-900 dark:text-white">
-            Bukti Transfer Masuk ({submissions.filter((s) => s.status === 'pending').length} Pending)
-          </h2>
+      {notice && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          {notice}
         </div>
-        {submissions.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-500">Belum ada bukti transfer masuk.</div>
+      )}
+      {error && (
+        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs font-semibold text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
+      {/* Payment Submissions */}
+      <div className="rounded-2xl bg-white dark:bg-[#111113] border border-zinc-200 dark:border-white/[0.08] p-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <h2 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+            Bukti Transfer Masuk ({counts.pending} Pending)
+          </h2>
+
+          {/* Status Filter Tabs */}
+          <div className="flex flex-wrap gap-1.5">
+            {FILTER_TABS.map((tab) => {
+              const active = statusFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  onClick={() => setStatusFilter(tab.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 ${
+                    active
+                      ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                      : 'bg-zinc-100 dark:bg-white/[0.05] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-bold ${
+                    active ? 'bg-zinc-950/15 text-zinc-950' : 'bg-zinc-200/80 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
+                  }`}>
+                    {counts[tab.key]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="py-8 text-center text-sm text-zinc-500">Memuat data...</div>
+        ) : filteredSubmissions.length === 0 ? (
+          <div className="py-10 text-center text-sm text-zinc-500">
+            {statusFilter === 'all' ? 'Belum ada bukti transfer masuk.' : `Tidak ada pembayaran dengan status "${FILTER_TABS.find((t) => t.key === statusFilter)?.label}".`}
+          </div>
         ) : (
-          <div className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
-            {submissions.map((s) => (
-              <div key={s.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-zinc-900 dark:text-white">{s.store_name}</span>
-                    <span className="text-xs text-zinc-500">({s.subdomain}.kedaimenu.pro)</span>
-                    {s.status === 'pending' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500">
-                        <Clock size={11} /> Pending
-                      </span>
-                    )}
-                    {s.status === 'approved' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
-                        <CheckCircle2 size={11} /> Approved
-                      </span>
-                    )}
-                    {s.status === 'rejected' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-500">
-                        <XCircle size={11} /> Rejected
-                      </span>
-                    )}
+          <div className="space-y-3">
+            {filteredSubmissions.map((s) => (
+              <div key={s.id} className="p-4 rounded-xl bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.07] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-bold text-zinc-900 dark:text-white">{s.store_name}</span>
+                    <span className="text-xs font-mono text-zinc-500">({s.subdomain}.kedaimenu.pro)</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(s.status)}`}>{s.status}</span>
                   </div>
-                  <p className="text-xs text-zinc-500">
-                    Owner: {s.user_name} ({s.user_email}) · Paket: <strong>{s.billing_cycle}</strong> ·{' '}
-                    <strong className="text-amber-500">{formatRp(s.amount)}</strong>
-                  </p>
-                  {s.notes && <p className="text-xs text-zinc-400 italic">"{s.notes}"</p>}
+                  <div className="text-xs text-zinc-500">
+                    Paket: <strong className="text-zinc-800 dark:text-zinc-200">{s.billing_cycle === 'yearly' ? 'Tahunan (365h)' : 'Bulanan (30h)'}</strong> · Nominal: <strong className="text-zinc-800 dark:text-zinc-200">Rp {Number(s.amount).toLocaleString('id-ID')}</strong> · Owner: {s.owner_email}
+                  </div>
+                  {s.notes && <div className="text-xs text-zinc-500">Catatan: {s.notes}</div>}
+                  <div className="text-[11px] text-zinc-400">Dikirim: {s.created_at}</div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
                   <a
-                    href={`${import.meta.env.VITE_API_BASE_URL}${s.proof_url}`}
+                    href={`${API_ORIGIN}${s.proof_url}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 dark:hover:bg-white/[0.05]"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg bg-zinc-200/70 dark:bg-white/[0.08] text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:opacity-80"
                   >
-                    Bukti <ExternalLink size={12} />
+                    <ExternalLink className="w-3.5 h-3.5" /> Lihat Bukti
                   </a>
                   {s.status === 'pending' && (
                     <>
                       <button
-                        type="button"
-                        disabled={busyId === s.id}
-                        onClick={() => handleAction(s.id, 'reject')}
-                        className="px-3 py-2 rounded-xl text-xs font-bold border border-red-500/30 text-red-500 hover:bg-red-500/10 disabled:opacity-50"
-                      >
-                        Tolak
-                      </button>
-                      <button
-                        type="button"
                         disabled={busyId === s.id}
                         onClick={() => handleAction(s.id, 'approve')}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold disabled:opacity-50"
                       >
-                        Approve (+{s.billing_cycle === 'yearly' ? '365H' : '30H'})
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </button>
+                      <button
+                        disabled={busyId === s.id}
+                        onClick={() => handleAction(s.id, 'reject')}
+                        className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-500 text-xs font-bold disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Tolak
                       </button>
                     </>
                   )}
@@ -154,34 +215,66 @@ export default function AdminPaymentsPage() {
         )}
       </div>
 
-      {/* Stores Lifecycle Table */}
-      <div className="bg-white dark:bg-[#111114] rounded-2xl border border-zinc-200/80 dark:border-white/[0.08] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-zinc-200/70 dark:border-white/[0.06]">
-          <h2 className="font-display font-bold text-sm text-zinc-900 dark:text-white">
-            Semua Kedai ({stores.length})
-          </h2>
+      {/* All Stores Lifecycle Overview */}
+      <div className="rounded-2xl bg-white dark:bg-[#111113] border border-zinc-200 dark:border-white/[0.08] p-5">
+        <h2 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2 mb-4">
+          <Store className="w-4 h-4 text-amber-500" />
+          Semua Kedai ({data.stores?.length || 0})
+        </h2>
+
+        {/* Mobile Card View (< md) — zero horizontal scroll, zero clipped columns */}
+        <div className="space-y-3 md:hidden">
+          {(data.stores || []).map((st) => (
+            <div key={st.id} className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.07] space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-zinc-900 dark:text-white truncate">{st.name}</div>
+                  <div className="text-xs font-mono text-zinc-500 truncate">{st.subdomain}.kedaimenu.pro</div>
+                </div>
+                <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(st.sub_status || st.status)}`}>
+                  {st.sub_status || st.status}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-200/60 dark:border-white/[0.06] text-xs">
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 block">Mode &amp; Plan</span>
+                  <span className="font-semibold text-zinc-800 dark:text-zinc-200">{st.sync_mode} · {(st.plan || '-').toUpperCase()}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 block">Berakhir</span>
+                  <span className="font-mono text-[11px] text-zinc-600 dark:text-zinc-300">{st.end_date || '-'}</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Desktop Table View (>= md) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 dark:bg-white/[0.02] text-zinc-500 uppercase text-[10px]">
-              <tr>
-                <th className="px-5 py-3">Kedai</th>
-                <th className="px-5 py-3">Mode</th>
-                <th className="px-5 py-3">Paket</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Berakhir</th>
+            <thead>
+              <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-zinc-500 uppercase tracking-wider">
+                <th className="py-2.5 pr-4">Kedai</th>
+                <th className="py-2.5 pr-4">Mode</th>
+                <th className="py-2.5 pr-4">Plan</th>
+                <th className="py-2.5 pr-4">Status</th>
+                <th className="py-2.5">Berakhir</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
-              {stores.map((st) => (
+            <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+              {(data.stores || []).map((st) => (
                 <tr key={st.id}>
-                  <td className="px-5 py-3 font-bold text-zinc-900 dark:text-white">
-                    {st.name} <span className="font-normal text-zinc-500">({st.subdomain})</span>
+                  <td className="py-3 pr-4 font-semibold text-zinc-900 dark:text-white">
+                    {st.name} <span className="font-mono text-zinc-500 font-normal">({st.subdomain})</span>
                   </td>
-                  <td className="px-5 py-3">{st.sync_mode}</td>
-                  <td className="px-5 py-3 uppercase font-semibold">{st.plan || '-'}</td>
-                  <td className="px-5 py-3 uppercase font-bold">{st.sub_status || st.store_status}</td>
-                  <td className="px-5 py-3 tabular-nums">{st.end_date || '-'}</td>
+                  <td className="py-3 pr-4 text-zinc-500">{st.sync_mode}</td>
+                  <td className="py-3 pr-4 uppercase font-semibold text-zinc-700 dark:text-zinc-300">{st.plan || '-'}</td>
+                  <td className="py-3 pr-4">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(st.sub_status || st.status)}`}>
+                      {st.sub_status || st.status}
+                    </span>
+                  </td>
+                  <td className="py-3 font-mono text-zinc-500">{st.end_date || '-'}</td>
                 </tr>
               ))}
             </tbody>

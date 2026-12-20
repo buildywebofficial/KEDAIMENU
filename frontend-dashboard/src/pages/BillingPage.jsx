@@ -192,7 +192,7 @@ export default function BillingPage() {
             ))}
           </div>
           <p className="text-[11px] text-zinc-500">
-            Setelah transfer sesuai nominal paket, upload bukti transfer di samping. Admin akan memverifikasi &amp; mengaktifkan paket Anda.
+            Setelah transfer sesuai nominal paket, upload bukti transfer pada form perpanjangan. Admin akan memverifikasi &amp; mengaktifkan paket Anda.
           </p>
         </div>
 

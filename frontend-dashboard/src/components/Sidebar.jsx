@@ -61,36 +61,22 @@ export default function Sidebar({ isOpen, onClose, theme, onToggleTheme }) {
         }`}
       >
         {/* Brand Header */}
-        <div className="h-16 px-5 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.07]">
-          <Link to="/dashboard" onClick={onClose} className="flex items-center gap-2.5 min-w-0">
-            <img
-              src="/kedaimenu-logo.png"
-              alt="KedaiMenu"
-              className="h-8 w-auto object-contain"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
-            />
-            <div className="min-w-0">
-              <span className="font-display font-extrabold text-[15px] tracking-tight text-zinc-900 dark:text-white block leading-none">
-                Kedai<span className="text-amber-500">Menu</span>
-              </span>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
-                Workspace
-              </span>
-            </div>
+        <div className="h-16 px-4 flex items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-white/[0.07]">
+          <Link to={userRole === 'superadmin' ? '/admin/payments' : '/dashboard'} onClick={onClose} className="flex flex-col justify-center min-w-0 flex-1">
+            <img src="/kedaimenu-logo.png" alt="KedaiMenu" className="h-6 w-auto max-w-[140px] object-contain object-left" />
+            <span className="text-[10px] font-medium tracking-wider uppercase text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+              {userRole === 'superadmin' ? 'Superadmin' : 'Workspace'}
+            </span>
           </Link>
           <button
-            type="button"
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5"
             aria-label="Tutup menu"
+            className="lg:hidden shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition"
           >
-            <X size={18} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
             Menu Utama
